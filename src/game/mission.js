@@ -48,16 +48,16 @@ export const FLAVOURS = [
 
 // Objectives shown in the tracker; `at` = first step that belongs to each line
 export const OBJECTIVES = [
-  { id: 'ring', text: "Ring the doorbell at Hamna's House", at: ['idle', 'hamna'] },
-  { id: 'meet', text: 'Walk with Hamna to the signpost to meet Tipu', at: ['toMeet'] },
-  { id: 'wait', text: "Wait for Tipu (he's late, obviously)", at: ['waiting'] },
-  { id: 'bikes', text: 'Hop on the bikes', at: ['bikes', 'boarding'] },
-  { id: 'flowers', text: 'Collect flowers along the ride', at: ['flowers'], count: true },
-  { id: 'bridge', text: 'Stop at the park bridge for a group photo', at: ['toBridge', 'bridgePhoto'] },
-  { id: 'play', text: 'Puppy play break at Picnic Meadow', at: ['toMeadow', 'play'] },
-  { id: 'race', text: 'Race to the ice cream kiosk!', at: ['countdown', 'race'] },
-  { id: 'icecream', text: 'Choose ice cream flavours', at: ['kiosk', 'eating'] },
-  { id: 'photo', text: 'Take a group picture together', at: ['finalPhoto', 'finalShot'] },
+  { id: 'ring', text: "Visit Hamna's House", hint: 'Ring the doorbell and say hi.', at: ['idle', 'hamna'] },
+  { id: 'meet', text: 'Meet at the signpost', hint: 'Walk there together with Hamna.', at: ['toMeet'] },
+  { id: 'wait', text: 'Wait at the signpost', hint: 'Any minute now...', at: ['waiting'] },
+  { id: 'bikes', text: 'Hop on your bike', hint: 'The pink one is yours.', at: ['bikes', 'boarding'] },
+  { id: 'flowers', text: 'Collect flowers along the ride', hint: 'Follow the ⭐ on the map.', at: ['flowers'], count: true },
+  { id: 'bridge', text: 'Ride to the park bridge', hint: 'Take the path south through the park.', at: ['toBridge', 'bridgePhoto'] },
+  { id: 'play', text: 'Head to Picnic Meadow', hint: 'Follow the ⭐ on the map.', at: ['toMeadow', 'play'] },
+  { id: 'race', text: 'Race to the finish!', hint: 'Pedal fast!', at: ['countdown', 'race'] },
+  { id: 'icecream', text: 'Order at the kiosk', hint: 'Walk up to the counter.', at: ['kiosk', 'eating'] },
+  { id: 'photo', text: 'Gather everyone together', hint: 'One last moment to remember.', at: ['finalPhoto', 'finalShot'] },
 ]
 const ORDER = OBJECTIVES.flatMap((o) => o.at)
 export const objectiveIndex = (step) => (step === 'done' ? OBJECTIVES.length : OBJECTIVES.findIndex((o) => o.at.includes(step)))
@@ -399,7 +399,7 @@ export function missionTick(dt) {
         hamna.mode = tipu.mode = 'follow'
         hamna.gap = 2.2; tipu.gap = 2.6
         go('flowers')
-        s.notify(MISSION_TITLE, `${DOG.name} hopped into the basket! Collect 5 flowers on the way to the bridge.`, '🧺')
+        s.notify(MISSION_TITLE, `${DOG.name} hopped into the basket! Collect 5 flowers along the ride.`, '🧺')
         talk([H(`Look at ${DOG.name}'s ears flapping in the wind!`)])
       }
       break

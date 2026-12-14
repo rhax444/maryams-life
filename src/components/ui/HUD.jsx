@@ -64,35 +64,55 @@ function QuestTracker() {
   )
 }
 
-// Story mission objectives (collapsible, like the quest tracker)
+// Story mission: only the current objective is shown; later steps stay secret until unlocked
 function MissionTracker() {
   const m = useGame((s) => s.mission)
   const isTouch = useGame((s) => s.isTouch)
   const [open, setOpen] = useState(typeof window !== 'undefined' && window.innerWidth > 640)
-  const idx = objectiveIndex(m.step)
+  const total = OBJECTIVES.length
   const done = m.step === 'done'
-  const cur = OBJECTIVES[idx]
-  const label = (o) => (o.count ? `${o.text} (${m.flowers}/5)` : o.text)
+  const idx = done ? total : Math.max(0, objectiveIndex(m.step))
+  const cur = OBJECTIVES[Math.min(idx, total - 1)]
+  // once the meadow break has started (and the dialogue has said so), the step can name it
+  const label = (o) => (o.count ? `${o.text} (${m.flowers}/5)` : o.id === 'play' && m.step === 'play' ? 'Play with Biscuit' : o.text)
   return (
     <div className={`game-panel mt-2 overflow-hidden px-3 py-2 !rounded-2xl ${isTouch ? 'w-[min(240px,calc(100vw-150px))] sm:w-[260px]' : 'w-[230px] sm:w-[260px]'}`}>
       <button className="flex w-full items-center justify-between text-left" onClick={() => setOpen(!open)}>
-        <div>
-          <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-[#f07aa8]"><Bike size={12} /> {done ? 'Mission complete' : 'Story mission'}</div>
-          <div className="text-sm font-semibold text-[#4a3b5c]">{done ? `${MISSION_TITLE} ❤️` : label(cur)}</div>
-        </div>
-        <ChevronDown size={18} className={`text-[#f0a8c6] transition-transform ${open ? 'rotate-180' : ''}`} />
+        <AnimatePresence mode="wait">
+          <motion.div key={done ? 'done' : cur.id} className="min-w-0" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}>
+            <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-[#f07aa8]">
+              <Bike size={12} /> {done ? 'Mission complete' : `Mission ${idx + 1} of ${total}`}
+            </div>
+            <div className="text-sm font-semibold text-[#4a3b5c]">{done ? `${MISSION_TITLE} ❤️` : label(cur)}</div>
+          </motion.div>
+        </AnimatePresence>
+        <ChevronDown size={18} className={`shrink-0 text-[#f0a8c6] transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
+      {/* progress: filled dots only, no names of upcoming steps */}
+      <div className="mt-1.5 flex gap-1" aria-label={`Step ${Math.min(idx + 1, total)} of ${total}`}>
+        {OBJECTIVES.map((o, i) => (
+          <span key={o.id} className={`h-1.5 flex-1 rounded-full transition-colors duration-500 ${i < idx ? 'bg-[#9ac9b0]' : i === idx ? 'bg-[#ff9cc2]' : 'bg-[#efe7f3]'}`} />
+        ))}
+      </div>
       {open && (
-        <ul className="mt-2 space-y-1 border-t border-[#fbe3ee] pt-2">
-          <li className="text-[11px] font-bold text-[#8f74d6]">{MISSION_TITLE}</li>
-          {OBJECTIVES.map((o, i) => (
-            <li key={o.id} className={`flex items-center gap-2 text-xs ${i < idx || done ? 'text-[#9ac9b0] line-through' : i === idx ? 'font-semibold text-[#e5739d]' : 'text-[#8a7b9a]'}`}>
-              {i < idx || done ? <CheckCircle2 size={14} /> : <Circle size={14} />}
-              {label(o)}
-            </li>
-          ))}
-          {done && <li className="pt-1 text-[11px] text-[#8a7b9a]">Ring Hamna's doorbell to play it again.</li>}
-        </ul>
+        <div className="mt-2 border-t border-[#fbe3ee] pt-2">
+          <div className="text-[11px] font-bold text-[#8f74d6]">{MISSION_TITLE}</div>
+          {done ? (
+            <div className="pt-1 text-[11px] text-[#8a7b9a]">Ring Hamna's doorbell to play it again.</div>
+          ) : (
+            <>
+              {idx > 0 && (
+                <div className="mt-1 flex items-center gap-1.5 text-[11px] text-[#9ac9b0]">
+                  <CheckCircle2 size={12} /> {label(OBJECTIVES[idx - 1])}
+                </div>
+              )}
+              <div className="mt-1 flex items-start gap-1.5 text-xs font-semibold text-[#e5739d]">
+                <Circle size={13} className="mt-0.5 shrink-0" />
+                <span>{label(cur)}<span className="block text-[11px] font-normal text-[#8a7b9a]">{cur.hint}</span></span>
+              </div>
+            </>
+          )}
+        </div>
       )}
     </div>
   )
