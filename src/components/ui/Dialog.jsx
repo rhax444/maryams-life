@@ -31,7 +31,7 @@ export function DialogBox() {
     return () => { ro.disconnect(); root.style.setProperty('--dialog-h', '0px') }
   }, [dialog])
   return (
-    <div className={`pointer-events-none absolute inset-x-0 bottom-4 sm:bottom-8 z-20 flex justify-center px-3 ${isTouch ? 'touch-text-bottom safe-left safe-right' : ''}`}>
+    <div className={`pointer-events-none absolute inset-x-0 bottom-4 sm:bottom-8 z-20 grid justify-items-center px-3 ${isTouch ? 'touch-text-bottom safe-left safe-right' : ''}`}>
       <AnimatePresence>
         {dialog && (
           <motion.div
@@ -41,7 +41,8 @@ export function DialogBox() {
             exit={{ y: 40, opacity: 0, scale: 0.9 }}
             transition={{ type: 'spring', stiffness: 260, damping: 20 }}
             ref={box}
-            className="pointer-events-auto relative w-full max-w-xl cursor-pointer"
+            // every box shares one centred grid cell, so an entering box never sits beside the one fading out
+            className="pointer-events-auto relative w-full max-w-xl cursor-pointer [grid-area:1/1]"
             onClick={onClick}
           >
             <div className="absolute -top-4 left-6 z-10 flex items-center gap-1.5 rounded-full bg-[#8f74d6] px-4 py-1 text-sm font-bold text-white shadow-[0_3px_0_#6a52b0]">
