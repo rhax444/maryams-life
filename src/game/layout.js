@@ -112,7 +112,7 @@ const TREES_BASE = [
   [-9.5, 2, 'cherry', '#f3a8c8'], [11, 4, 'lav', '#d3c2f5'], [-6, -9, 'lav', '#cbb9f2'], [6, -26.5, 'round', '#9fdcbc'],
   [-11.6, -0.6, 'round', '#a2dfbf'],
   // town (trees that belong to a district moved with it)
-  [-28, 8, 'round', '#9fdcbc'], [-8, 16, 'cherry', '#f6b5cf'], [8, 16, 'cherry', '#f6b5cf'], [31, 17, 'round', '#b0e3c8'],
+  [-28, 8, 'round', '#9fdcbc'], [-3.04, 20.87, 'cherry', '#f6b5cf'], [8, 16, 'cherry', '#f6b5cf'], [31, 17, 'round', '#b0e3c8'],
   [-36, 17, 'pine', '#8fd1ab'], [37, 17, 'pine', '#8fd1ab'], [-20, 4, 'lav', '#d3c2f5'], [-26.96, -16.96, 'round', '#a7dcb5'] /* moved so it no longer hides Hamna's sign */,
   [-6, -33, 'pine', '#86cfa6'], [10, -33, 'round', '#9be3c4'], [21, -31, 'cherry', '#f9c4d9'], [45, -13, 'pine', '#8fd1ab'],
   [-2, 31, 'round', '#a7dcb5'], [13.5, 31, 'lav', '#d3c2f5'], [-10, 31, 'cherry', '#f6b5cf'], [34, 35, 'round', '#9fdcbc'],
@@ -216,6 +216,7 @@ export const COLLIDERS_TOWN = [
   }),
   // Hamna's House and the Scoops ice cream kiosk (story mission)
   box(-36.35, -30.35, -15.65, -9.65, 5),
+  box(-15, -9, 21, 27, 5), // Tipu's House
   box(24.5, 26.7, -24.8, -21.2, 3),
   // Park
   ...WATER_COLLIDERS,

@@ -7,7 +7,7 @@ import { House, Mat, Sign } from './Props'
 import { groundHeight } from '../../game/layout'
 import { audio } from '../../audio/sound'
 import {
-  mission, missionTick, photoTaken, sceneObjs, nextFlower, HAMNA_HOUSE, KIOSK, FLOWER_SPOTS, BIKE_COLORS, FRIEND_LOOKS, FLAVOURS, MISSION_TITLE,
+  mission, missionTick, photoTaken, sceneObjs, nextFlower, HAMNA_HOUSE, TIPU_HOUSE, KIOSK, FLOWER_SPOTS, BIKE_COLORS, FRIEND_LOOKS, FLAVOURS, MISSION_TITLE,
 } from '../../game/mission'
 
 const BASE_LOOK = { skin: '#f6d2bd', hairStyle: 'bob', hairAccessory: 'none', hat: 'none', bag: 'none' }
@@ -173,11 +173,11 @@ function RideFlower({ i }) {
 
 // ---------- Hamna's House ----------
 // A hinged front door that swings open when Hamna answers the bell
-function FrontDoor({ d }) {
+function FrontDoor({ d, doorKey }) {
   const leaf = useRef()
   useFrame((_, dt) => {
     if (!leaf.current) return
-    const target = mission.doorOpen ? -1.75 : 0
+    const target = mission[doorKey] ? -1.75 : 0
     leaf.current.rotation.y += (target - leaf.current.rotation.y) * Math.min(1, dt * 4.5)
   })
   return (
@@ -193,30 +193,31 @@ function FrontDoor({ d }) {
   )
 }
 
-function HamnaHouse() {
-  const { x, z, w, d, rot } = HAMNA_HOUSE
+// A friend's home (Hamna's and Tipu's): house, opening front door, doorbell, pots, mailbox and sign
+function FriendHouse({ house, wall, roof, matColor, flower, mailColor, mailbox = [2.2, 1.6], sign, emoji, border, doorKey }) {
+  const { x, z, w, d, rot } = house
   return (
     <group>
-      <House x={x} z={z} w={w} d={d} wall="#ffe0ec" roof="#f07aa8" rot={rot} />
+      <House x={x} z={z} w={w} d={d} wall={wall} roof={roof} rot={rot} />
       <group position={[x, 0, z]} rotation={[0, rot, 0]}>
-        <FrontDoor d={d} />
+        <FrontDoor d={d} doorKey={doorKey} />
         {/* doorbell */}
         <mesh position={[0.68, 1.15, d / 2 + 0.04]}><boxGeometry args={[0.14, 0.2, 0.05]} /><Mat color="#fff6e9" /></mesh>
         <mesh position={[0.68, 1.15, d / 2 + 0.075]}><sphereGeometry args={[0.04, 10, 8]} /><Mat color="#ffd54a" emissive="#ffcf6b" ei={0.5} /></mesh>
         {/* door mat, flower pots and a mailbox */}
-        <mesh position={[0, 0.02, d / 2 + 0.6]}><boxGeometry args={[1.1, 0.04, 0.7]} /><Mat color="#ffb3cf" /></mesh>
+        <mesh position={[0, 0.02, d / 2 + 0.6]}><boxGeometry args={[1.1, 0.04, 0.7]} /><Mat color={matColor} /></mesh>
         {[-1.3, 1.3].map((px) => (
           <group key={px} position={[px, 0, d / 2 + 0.5]}>
             <mesh position={[0, 0.2, 0]} castShadow><cylinderGeometry args={[0.2, 0.15, 0.4, 10]} /><Mat color="#e7a77f" /></mesh>
             <mesh position={[0, 0.5, 0]} castShadow><icosahedronGeometry args={[0.26, 1]} /><Mat color="#a7dcb5" flat /></mesh>
-            <mesh position={[0.08, 0.72, 0.1]}><sphereGeometry args={[0.07, 8, 6]} /><Mat color="#ff9cc2" /></mesh>
+            <mesh position={[0.08, 0.72, 0.1]}><sphereGeometry args={[0.07, 8, 6]} /><Mat color={flower} /></mesh>
           </group>
         ))}
-        <group position={[2.2, 0, d / 2 + 1.6]}>
+        <group position={[mailbox[0], 0, d / 2 + mailbox[1]]}>
           <mesh position={[0, 0.5, 0]} castShadow><cylinderGeometry args={[0.04, 0.04, 1, 6]} /><Mat color="#b88a6a" /></mesh>
-          <mesh position={[0, 1.08, 0]} castShadow><boxGeometry args={[0.28, 0.22, 0.4]} /><Mat color="#c8b6f2" /></mesh>
+          <mesh position={[0, 1.08, 0]} castShadow><boxGeometry args={[0.28, 0.22, 0.4]} /><Mat color={mailColor} /></mesh>
         </group>
-        <Sign position={[-2.1, 0, d / 2 + 1.5]} text="Hamna's House" emoji="🌸" post={0.9} width={1.9} height={0.5} border="#c8b6f2" />
+        <Sign position={[-2.1, 0, d / 2 + 1.5]} text={sign} emoji={emoji} post={0.9} width={1.9} height={0.5} border={border} />
       </group>
     </group>
   )
@@ -279,10 +280,11 @@ export default function Mission() {
   const cones = useGame((s) => s.mission.cones)
   const step = useGame((s) => s.mission.step)
   useFrame((_, dt) => missionTick(Math.min(dt, 0.05)))
-  const holding = step === 'eating' || step === 'finalPhoto' || step === 'finalShot' || step === 'done'
+  const holding = step === 'eating' || step === 'finalPhoto' || step === 'finalShot'
   return (
     <group>
-      <HamnaHouse />
+      <FriendHouse house={HAMNA_HOUSE} wall="#ffe0ec" roof="#f07aa8" matColor="#ffb3cf" flower="#ff9cc2" mailColor="#c8b6f2" sign="Hamna's House" emoji="🌸" border="#c8b6f2" doorKey="doorOpen" />
+      <FriendHouse house={TIPU_HOUSE} wall="#dcecff" roof="#6f9be0" matColor="#a9d6f5" flower="#ffd36b" mailColor="#9fdcbc" mailbox={[2.6, 0.9]} sign="Tipu's House" emoji="🎮" border="#9fc7f0" doorKey="tipuDoorOpen" />
       <Kiosk />
       {FLOWER_SPOTS.map((_, i) => <RideFlower key={i} i={i} />)}
       {[0, 1, 2].map((i) => <Bike key={i} i={i} />)}

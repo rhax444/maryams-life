@@ -17,6 +17,11 @@ export const MISSION_END = 'Some of the best days are spent with your favourite 
 // Places (all on open ground, checked against the town colliders)
 export const HAMNA_HOUSE = { x: -33.35, z: -12.65, w: 6, d: 6, rot: Math.PI / 2 } // door faces east, towards the west road
 export const HAMNA_DOOR = { x: -29.95, z: -12.65 }
+export const TIPU_HOUSE = { x: -12, z: 24, w: 6, d: 6, rot: Math.PI } // on the main road, door facing north
+export const TIPU_DOOR = { x: -12, z: 20.6 }
+// Roads home from the kiosk (checked clear of trees, benches and the fountain)
+const HAMNA_ROUTE = [[21, -8], [5, -8], [4.2, -5], [1.8, -3.5], [1, 11.5], [-16.6, 11.5], [-16.6, -12.65], [-28.35, -12.65]]
+const TIPU_ROUTE = [[21, -8], [5, -8], [4.2, -5], [1.8, -3.5], [1, 13.8], [-12, 13.8], [-12, 19]]
 export const MEET = { x: -13.2, z: 15.7 } // by the signpost junction
 export const KIOSK = { x: 25.3, z: -23 } // "Scoops" ice cream kiosk, counter faces west
 export const BRIDGE_SPOT = { x: 1, z: -23.6 }
@@ -60,6 +65,7 @@ export const OBJECTIVES = [
   { id: 'play', text: 'Head to Picnic Meadow', hint: 'Follow the ⭐ on the map.', at: ['toMeadow', 'play'] },
   { id: 'icecream', text: 'Order at the kiosk', hint: 'Ride over and walk up to the counter.', at: ['toKiosk', 'kiosk', 'eating'] },
   { id: 'photo', text: 'Gather everyone together', hint: 'One last moment to remember.', at: ['finalPhoto', 'finalShot'] },
+  { id: 'bye', text: 'Say goodbye to your friends', hint: 'Hamna and Tipu are heading home.', at: ['goodbye'] },
 ]
 const ORDER = OBJECTIVES.flatMap((o) => o.at)
 export const objectiveIndex = (step) => (step === 'done' ? OBJECTIVES.length : OBJECTIVES.findIndex((o) => o.at.includes(step)))
@@ -121,6 +127,7 @@ const near = (a, x, z, r) => Math.hypot(a.x - x, a.z - z) < r
 // ---------- interactables offered by the mission (merged into the player's list) ----------
 export function missionInteractables() {
   const st = mission.step, out = []
+  if (st === 'done') out.push({ id: 'm-tipu', kind: 'mission', x: TIPU_DOOR.x, z: TIPU_DOOR.z - 0.6, r: 2, label: "Knock on Tipu's door" })
   if (st === 'idle' || st === 'done') out.push({ id: 'm-bell', kind: 'mission', x: HAMNA_DOOR.x + 0.6, z: HAMNA_DOOR.z, r: 2, label: st === 'done' ? 'Ring the doorbell (play again)' : "Ring Hamna's doorbell" })
   if (st === 'bikes') out.push({ id: 'm-bike', kind: 'mission', x: mission.bikes[0].x, z: mission.bikes[0].z, r: 2, label: 'Hop on your bike' })
   if (st === 'toBridge' && near(player, BRIDGE_SPOT.x, BRIDGE_SPOT.z, 4)) out.push({ id: 'm-bridge', kind: 'mission', x: BRIDGE_SPOT.x, z: BRIDGE_SPOT.z, r: 4, label: 'Take a group photo' })
@@ -147,10 +154,10 @@ export function missionTarget() {
 // ---------- start / reset ----------
 function resetMission() {
   const { hamna, tipu } = mission
-  Object.assign(mission, { lock: false, riding: false, shot: null, cones: null, doorOpen: false, comeOut: null })
+  Object.assign(mission, { lock: false, riding: false, shot: null, cones: null, doorOpen: false, tipuDoorOpen: false, comeOut: null, homeT: null })
   mission.flowers = mission.flowers.map(() => false)
   mission.trail.length = 0
-  for (const f of [hamna, tipu]) { f.mode = 'hidden'; f.riding = false; f.action = null; f.actionT = 0; f.onArrive = null }
+  for (const f of [hamna, tipu]) { f.mode = 'hidden'; f.riding = false; f.solid = false; f.path = null; f.action = null; f.actionT = 0; f.onArrive = null }
   mission.bikes.forEach((b, i) => Object.assign(b, BIKE_PARK[i], { shown: false, rider: null, speed: 0 }))
   player.riding = false
   if (['basket', 'toBasket', 'hopOut'].includes(dog.mode)) { dog.mode = 'follow'; dog.phase = ''; dog.modeT = 0 }
@@ -196,6 +203,12 @@ export function missionInteract(id) {
       })
     }
     }
+    return
+  }
+  if (id === 'm-tipu') {
+    audio.play('ding')
+    const lines = ["(from inside) Five more minutes!", "(from inside) I'm not late, I'm resting!", "(from inside) See you tomorrow, Maryam!"]
+    setTimeout(() => S().say('Tipu', [lines[(mission.knocks = (mission.knocks || 0) + 1) % lines.length]], '😴'), 700)
     return
   }
   if (id === 'm-bike') {
@@ -256,14 +269,74 @@ export function photoTaken(kind) {
       s.notify(MISSION_TITLE, 'Ride to Picnic Meadow for a puppy play break!', '🐾')
     })
   } else {
-    mission.runs++
     hamna.mode = tipu.mode = 'idle'
-    mission.lock = false
-    go('done')
-    s.unlockAchievement('dayOut')
-    store.setState({ missionComplete: true, missionEnding: true, panel: 'scrapbook' })
-    audio.play('reward')
+    hamna.facing = faceTo(hamna, player.x, player.z); tipu.facing = faceTo(tipu, player.x, player.z)
+    s.setTreat(null) // all the ice cream is gone
+    mission.cones = null
+    go('goodbye')
+    talk(alt([
+      H('That was the best day ever. Thank you, Maryam!'),
+      T("Same! Even if my legs are already complaining about the cycling."),
+      M("Thank you both. Let's do this again soon!"),
+      H(`Bye, ${DOG.name}! Be a good boy.`),
+      T("See you tomorrow! I'll be on time. Probably. Maybe."),
+      M('Haha, bye! Get home safe!'),
+    ], [
+      H('Another perfect day. Same time next week?'),
+      T("Count me in. I'll even set an alarm this time."),
+      M('Bye, you two! Get home safe!'),
+    ]), () => {
+      mission.lock = false
+      player.action = 'wave'; player.actionT = 1.6
+      act(hamna, 'wave', 1.2); act(tipu, 'wave', 1.2)
+      setTimeout(() => {
+        rideHome(hamna, 1, HAMNA_ROUTE, () => enterHouse(hamna, HAMNA_DOOR.x - 0.7, HAMNA_DOOR.z, 'doorOpen'))
+        rideHome(tipu, 2, TIPU_ROUTE, () => enterHouse(tipu, TIPU_DOOR.x, TIPU_DOOR.z + 0.7, 'tipuDoorOpen'))
+        mission.homeT = 0
+      }, 1300)
+    })
   }
+}
+
+// A friend hops on their bike and rides the road home
+function rideHome(f, bikeIdx, route, arrive) {
+  const b = mission.bikes[bikeIdx]
+  b.shown = true; b.rider = f.name
+  place(f, f.x, f.z, f.facing)
+  f.riding = true; f.solid = true
+  f.path = route.map((p) => [...p])
+  const [x0, z0] = f.path.shift()
+  f.mode = 'script'; f.tx = x0; f.tz = z0; f.sp = 6.5
+  f.onArrive = arrive
+}
+// ...parks the bike by the front door, the door opens, and in they go
+function enterHouse(f, ix, iz, doorKey) {
+  const b = mission.bikes[f === mission.hamna ? 1 : 2]
+  b.rider = null; b.speed = 0
+  b.x = f.x + Math.cos(f.facing) * 1.1; b.z = f.z - Math.sin(f.facing) * 1.1; b.facing = f.facing
+  f.riding = false; f.solid = false
+  mission[doorKey] = true
+  audio.play('click')
+  setTimeout(() => {
+    f.mode = 'script'; f.tx = ix; f.tz = iz; f.sp = 1.8; f.path = null
+    f.onArrive = () => {
+      f.mode = 'hidden'
+      setTimeout(() => { mission[doorKey] = false }, 400)
+      if (mission.hamna.mode === 'hidden' && mission.tipu.mode === 'hidden') friendsHome()
+    }
+  }, 450)
+}
+// Both friends are home: the adventure is complete and the town is Maryam's to explore
+function friendsHome() {
+  if (mission.step !== 'goodbye') return
+  const s = S()
+  mission.runs++
+  mission.lock = false
+  go('done')
+  s.unlockAchievement('dayOut')
+  store.setState({ missionComplete: true, missionEnding: true, panel: 'scrapbook' })
+  audio.play('reward')
+  setTimeout(() => S().notify('Free time!', `Explore the town with ${DOG.name}: shops, parks and gardens are all yours.`, '🐾'), 1500)
 }
 
 function dismountAll() {
@@ -339,6 +412,10 @@ export function missionTick(dt) {
 
   for (const f of [hamna, tipu]) updateFriend(f, dt, busy)
 
+  if (mission.step === 'goodbye' && mission.homeT != null) {
+    mission.homeT += dt
+    if (mission.homeT > 50) for (const f of [hamna, tipu]) if (f.mode !== 'hidden') { f.mode = 'hidden'; f.riding = false; f.onArrive = null; friendsHome() }
+  }
   if (busy) return
   switch (mission.step) {
     case 'hamna': {
@@ -530,12 +607,16 @@ function updateFriend(f, dt, busy) {
     f.speed = f.sp2
     if (d > 0.3 && f.sp2 > 0.3) f.facing = turn(f.facing, Math.atan2(dx, dz), dt * (f.riding ? 5 : 9))
     else if (!f.riding && f.sp2 < 0.3) f.facing = turn(f.facing, faceTo(f, player.x, player.z), dt * 4)
-  } else if (d > 0.15) {
-    f.sp2 = (f.sp2 || 0) + (maxSp - (f.sp2 || 0)) * Math.min(1, dt * 6)
+  } else if (d > (f.path && f.path.length ? (f.riding ? 1.2 : 0.5) : 0.15)) {
+    f.sp2 = (f.sp2 || 0) + (maxSp - (f.sp2 || 0)) * Math.min(1, dt * (f.riding ? 2 : 6))
     const step = Math.min(d, f.sp2 * dt)
     f.x += (dx / d) * step; f.z += (dz / d) * step
     f.speed = f.sp2
-    f.facing = turn(f.facing, Math.atan2(dx, dz), dt * 9)
+    f.facing = turn(f.facing, Math.atan2(dx, dz), dt * (f.riding ? 4 : 9))
+    if (f.solid) { _pos.x = f.x; _pos.z = f.z; resolveBody(_pos, f.facing, f.riding, COLLIDERS_TOWN); f.x = _pos.x; f.z = _pos.z }
+  } else if (f.path && f.path.length) {
+    const [nx, nz] = f.path.shift() // on to the next corner, without stopping
+    f.tx = nx; f.tz = nz
   } else {
     f.speed = f.sp2 = 0
     if (f.onArrive) { const cb = f.onArrive; f.onArrive = null; f.mode = 'idle'; cb() }
