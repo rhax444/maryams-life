@@ -25,17 +25,24 @@ function Hair({ style, color }) {
   return (
     <group>
       {/* base cap behind face */}
-      <mesh castShadow position={[0, 0.31, -0.06]} scale={style === 'bob' ? [1.12, 1.0, 1.06] : [1.06, 1.03, 1.0]}>
+      <mesh castShadow position={[0, style === 'short' ? 0.36 : 0.31, -0.06]} scale={style === 'bob' ? [1.12, 1.0, 1.06] : style === 'short' ? [1.02, 0.9, 0.98] : [1.06, 1.03, 1.0]}>
         <sphereGeometry args={[0.36, 24, 18]} />
         <Std color={color} rough={0.6} />
       </mesh>
       {/* bangs */}
-      {[-0.17, -0.06, 0.06, 0.17].map((x, i) => (
-        <mesh key={i} position={[x, 0.53 - Math.abs(x) * 0.35, 0.23 - Math.abs(x) * 0.25]} rotation={[0.5, 0, -x * 1.6]} scale={[1, 0.62, 0.6]}>
+      {(style === 'short' ? [-0.12, 0, 0.12] : [-0.17, -0.06, 0.06, 0.17]).map((x, i) => (
+        <mesh key={i} position={[x, (style === 'short' ? 0.6 : 0.53) - Math.abs(x) * 0.35, 0.23 - Math.abs(x) * 0.25]} rotation={[style === 'short' ? 0.9 : 0.5, 0, -x * 1.6]} scale={style === 'short' ? [0.9, 0.5, 0.5] : [1, 0.62, 0.6]}>
           <sphereGeometry args={[0.12, 12, 10]} />
           <Std color={i % 2 ? color : dark} rough={0.6} />
         </mesh>
       ))}
+      {style === 'short' &&
+        [[-0.16, 0.6, 0.1, 0.5], [0, 0.66, 0.08, 0.2], [0.16, 0.6, 0.1, -0.5], [-0.08, 0.64, -0.12, 0.3], [0.1, 0.63, -0.14, -0.3]].map(([x, y, z, r], i) => (
+          <mesh key={i} castShadow position={[x, y, z]} rotation={[-0.4, 0, r]}>
+            <coneGeometry args={[0.1, 0.2, 8]} />
+            <Std color={i % 2 ? dark : color} rough={0.6} />
+          </mesh>
+        ))}
       {style === 'long' && (
         <>
           <mesh castShadow position={[0, 0.02, -0.17]} scale={[1.18, 1, 0.6]}>
@@ -353,7 +360,8 @@ export default function Character({ look, anim, extras = {}, drinkColor = null }
     const t = state.clock.elapsedTime
     const a = anim
     const spd = a.speed || 0
-    const moving = spd > 0.2
+    const riding = !!a.riding
+    const moving = spd > 0.2 && !riding
     if (moving) a.walkPhase = (a.walkPhase || 0) + dt * (4 + spd * 1.5)
     const ph = a.walkPhase || 0
     const amp = moving ? Math.min(spd / 4.5, 1.4) * 0.65 : 0
@@ -376,6 +384,15 @@ export default function Character({ look, anim, extras = {}, drinkColor = null }
     if (act === 'throw') { arx = a.actionT > 0.38 ? 2.6 : -2.3; arz = -0.25; lx = -0.3; rx = 0.35 }
     if (act === 'tug') { alx = arx = -1.35 + Math.sin(t * 7) * 0.1; alz = 0.15; arz = -0.15; lean = -0.2; lx = -0.45; rx = 0.35 }
     if (act === 'sit') { lowered = -0.38; lean = -0.08; lx = rx = -1.45; alx = -0.75; arx = -0.55; alz = 0.35; arz = -0.25 }
+    if (riding) {
+      // on a bicycle: pedalling legs, hands on the handlebars, leaning in a little when fast
+      const rs = a.rideSpd ?? spd // eased speed for Maryam, smooth speed for friends
+      a.pedal = (a.pedal || 0) + dt * rs * 2.1
+      const p = Math.sin(a.pedal) * 0.5
+      lx = -1.2 + p; rx = -1.2 - p
+      if (act !== 'cheer' && act !== 'wave' && act !== 'drink') { alx = arx = -1.1; alz = 0.2; arz = -0.2 }
+      lean = 0.1 + Math.min(rs / 45, 0.18)
+    }
     lerp(legL, 'x', lx); lerp(legR, 'x', rx)
     lerp(armL, 'x', alx); lerp(armR, 'x', arx)
     lerp(armL, 'z', alz); lerp(armR, 'z', arz)
@@ -384,10 +401,10 @@ export default function Character({ look, anim, extras = {}, drinkColor = null }
       const bob = moving ? Math.abs(Math.sin(ph)) * 0.07 * Math.min(amp * 1.6, 1) : 0
       const hop = act === 'cheer' ? Math.abs(Math.sin(t * 9)) * 0.12 : 0
       const sway = act === 'tug' ? Math.sin(t * 7) * 0.03 : 0
-      const targetY = lowered || bob + hop
+      const targetY = riding ? 0.5 : lowered || bob + hop
       // ease in/out of crouching and sitting; normal walking bob stays exactly as before
       root.current.position.y = lowered || root.current.position.y < -0.03 ? THREE.MathUtils.lerp(root.current.position.y, targetY, Math.min(1, dt * 8)) : targetY
-      root.current.position.z = sway
+      root.current.position.z = riding ? -0.16 : sway
       root.current.rotation.z = moving ? Math.sin(ph) * 0.04 : 0
       root.current.rotation.x = THREE.MathUtils.lerp(root.current.rotation.x, lean, dt * 6)
     }
@@ -415,7 +432,7 @@ export default function Character({ look, anim, extras = {}, drinkColor = null }
         <group key={i} ref={ref} position={[x, 0.47, 0]}>
           <mesh castShadow position={[0, -0.2, 0]}>
             <cylinderGeometry args={[0.07, 0.06, 0.38, 10]} />
-            <Std color={skin} />
+            <Std color={extras.trousers ? extras.trousers : skin} />
           </mesh>
           <mesh castShadow position={[0, -0.42, 0.04]} scale={[1, 0.7, 1.35]}>
             <sphereGeometry args={[0.085, 12, 10]} />
@@ -426,15 +443,15 @@ export default function Character({ look, anim, extras = {}, drinkColor = null }
       <group ref={torso} position={[0, 0.45, 0]}>
         {/* skirt / dress */}
         <mesh castShadow position={[0, 0.17, 0]}>
-          <cylinderGeometry args={[0.2, 0.36, 0.36, 20]} />
-          <Std color={outfit} />
+          <cylinderGeometry args={extras.trousers ? [0.19, 0.2, 0.36, 20] : [0.2, 0.36, 0.36, 20]} />
+          <Std color={extras.trousers || outfit} />
         </mesh>
-        <mesh position={[0, 0.0, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <mesh visible={!extras.trousers} position={[0, 0.0, 0]} rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[0.355, 0.03, 8, 28]} />
           <Std color={outfitLight} />
         </mesh>
         <mesh castShadow position={[0, 0.47, 0]}>
-          <cylinderGeometry args={[0.16, 0.2, 0.28, 18]} />
+          <cylinderGeometry args={extras.boy ? [0.21, 0.2, 0.3, 18] : [0.16, 0.2, 0.28, 18]} />
           <Std color={extras.top || outfit} />
         </mesh>
         {extras.apron && (
@@ -493,7 +510,7 @@ export default function Character({ look, anim, extras = {}, drinkColor = null }
           <group ref={eyes} position={[0, 0.28, 0]}>
             {[-1, 1].map((s) => (
               <group key={s} position={[s * 0.12, 0, 0.29]}>
-                <mesh scale={[1, 1.35, 0.6]}>
+                <mesh scale={extras.boy ? [1, 1.15, 0.6] : [1, 1.35, 0.6]}>
                   <sphereGeometry args={[0.055, 14, 12]} />
                   <meshStandardMaterial color="#3b2a3f" roughness={0.2} />
                 </mesh>
@@ -501,7 +518,13 @@ export default function Character({ look, anim, extras = {}, drinkColor = null }
                   <sphereGeometry args={[0.018, 8, 6]} />
                   <meshBasicMaterial color="#ffffff" />
                 </mesh>
-                {extras.lashes !== false && (
+                {extras.boy && (
+                  <mesh position={[0, 0.105, 0.02]} rotation={[0, 0, s * 0.12]}>
+                    <boxGeometry args={[0.1, 0.025, 0.02]} />
+                    <meshBasicMaterial color={look.hairColor} />
+                  </mesh>
+                )}
+                {extras.lashes !== false && !extras.boy && (
                   <mesh position={[s * 0.045, 0.06, 0.01]} rotation={[0, 0, s * -0.6]}>
                     <boxGeometry args={[0.04, 0.012, 0.01]} />
                     <meshBasicMaterial color="#3b2a3f" />
@@ -514,13 +537,13 @@ export default function Character({ look, anim, extras = {}, drinkColor = null }
           {[-1, 1].map((s) => (
             <mesh key={s} position={[s * 0.2, 0.19, 0.265]} scale={[1.4, 0.7, 0.4]}>
               <sphereGeometry args={[0.05, 10, 8]} />
-              <meshBasicMaterial color="#ff9fbf" transparent opacity={0.75} />
+              <meshBasicMaterial color="#ff9fbf" transparent opacity={extras.boy ? 0.3 : 0.75} />
             </mesh>
           ))}
           {/* smile */}
           <mesh position={[0, 0.17, 0.322]} rotation={[0.25, 0, Math.PI]}>
-            <torusGeometry args={[0.04, 0.011, 6, 14, Math.PI]} />
-            <meshBasicMaterial color="#9b3d5c" />
+            <torusGeometry args={extras.boy ? [0.05, 0.012, 6, 14, Math.PI] : [0.04, 0.011, 6, 14, Math.PI]} />
+            <meshBasicMaterial color={extras.boy ? '#7a3a3a' : '#9b3d5c'} />
           </mesh>
           {extras.mustache && (
             <group position={[0, 0.2, 0.32]}>

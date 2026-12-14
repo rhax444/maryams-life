@@ -6,6 +6,7 @@ import Park from './Park'
 import Shops from './Shops'
 import SecretHouse from './SecretHouse'
 import Scenic from './Scenic'
+import Mission from './Mission'
 import Collectibles, { InteractMarker } from './Collectibles'
 import NPC, { NPC_LOOKS } from './NPC'
 import { TREES, HOUSES, LAMPS, OFFSETS } from '../../game/layout'
@@ -54,6 +55,7 @@ export default function Town() {
       <District offset={OFFSETS.shops}><Shops /></District>
       <District offset={OFFSETS.secret}><SecretHouse /></District>
       <Scenic />
+      <Mission />
       <NPC id="mayor" position={[-4, 0, 15.6]} rotation={Math.PI} {...NPC_LOOKS.mayor} bubbleY={2.6} />
       <Signpost position={[-16.6, 0, 15.8]} />
       {[[-12, 16.5], [12, 16.6], [-30, 16.5], [16, -1], [-18, -27]].map(([x, z], i) => <Bush key={i} position={[x, 0, z]} />)}

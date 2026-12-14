@@ -40,4 +40,4 @@ export function dogCommand(id) {
 }
 
 // Activities that keep the puppy busy (no menu while they run)
-export const DOG_BUSY = ['pet', 'feed', 'fetch', 'tug']
+export const DOG_BUSY = ['basket', 'toBasket', 'hopOut', 'pet', 'feed', 'fetch', 'tug']

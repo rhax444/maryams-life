@@ -19,6 +19,8 @@ function angleDiff(a, b) {
   return d
 }
 
+const _shotPos = new THREE.Vector3(), _shotLook = new THREE.Vector3(), _shotTmp = new THREE.Vector3()
+
 export default function CameraRig() {
   const { camera, gl } = useThree()
   if (import.meta.env.DEV) window.__camera = camera
@@ -60,6 +62,16 @@ export default function CameraRig() {
   useFrame((state, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05)
     const s = useGame.getState()
+    // story mission group photo: the camera swings round to frame everyone
+    if (cam.shot) {
+      const k = Math.min(1, dt * 5)
+      camera.position.lerp(_shotPos.set(...cam.shot.pos), k)
+      _shotLook.lerp(_shotTmp.set(...cam.shot.look), cam.shotInit ? k : 1)
+      cam.shotInit = true
+      camera.lookAt(_shotLook)
+      return
+    }
+    cam.shotInit = false
     const t = state.clock.elapsedTime
 
     // --- intro orbit ---

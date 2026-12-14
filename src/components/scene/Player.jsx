@@ -10,6 +10,7 @@ import {
   HEART_SPOTS, KEY_SPOTS, BOUNDS, WALK_R, regionAt, groundHeight,
 } from '../../game/layout'
 import { dog, DOG_BUSY } from '../../game/dogState'
+import { mission, missionInteractables, syncRide } from '../../game/mission'
 import { CAFE } from '../../config/gameConfig'
 import { audio } from '../../audio/sound'
 
@@ -28,7 +29,8 @@ export default function Player() {
   const lastStep = useRef(0)
   const look = useGame((s) => s.look)
   const held = useGame((s) => s.heldDrink)
-  const drinkColor = held ? CAFE.menu.find((d) => d.id === held)?.color : null
+  const treat = useGame((s) => s.treatColor)
+  const drinkColor = treat || (held ? CAFE.menu.find((d) => d.id === held)?.color : null)
 
   useFrame((_, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05)
@@ -48,10 +50,10 @@ export default function Player() {
       if (dog.mode === 'cuddle') { dog.mode = 'follow'; dog.phase = ''; dog.modeT = 0 }
     }
     const sitting = player.action === 'sit' && player.actionT > 0
-    if (!busy && dog.lockT <= 0 && !sitting) {
+    if (!busy && dog.lockT <= 0 && !sitting && !mission.lock) {
       const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw)
       const rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw)
-      const sp = mv.run ? RUN : WALK
+      const sp = player.riding ? (mv.run ? 11.5 : 9) : mv.run ? RUN : WALK
       tx = (fx * mv.y + rx * mv.x) * sp
       tz = (fz * mv.y + rz * mv.x) * sp
     }
@@ -71,11 +73,13 @@ export default function Player() {
     const evz = (pos.z - player.z) / Math.max(dt, 1e-4)
     player.x = pos.x
     player.z = pos.z
-    player.speed = Math.min(Math.hypot(evx, evz), RUN + 1)
+    player.speed = Math.min(Math.hypot(evx, evz), player.riding ? 12.5 : RUN + 1)
+    // eased speed for the bike (pedals, wheels, lean, ear flaps): no flicker from collision nudges
+    player.rideSpd = (player.rideSpd || 0) + (Math.hypot(vel.x, vel.z) - (player.rideSpd || 0)) * Math.min(1, dt * 8)
     if (Math.hypot(tx, tz) > 0.3) player.facing = angleLerp(player.facing, Math.atan2(tx, tz), Math.min(1, dt * 12))
 
     // --- jumping ---
-    if (input.jumpQueued && !busy && !sitting && dog.lockT <= 0 && player.grounded) {
+    if (input.jumpQueued && !busy && !sitting && dog.lockT <= 0 && !player.riding && !mission.lock && player.grounded) {
       player.vy = JUMP
       player.grounded = false
       audio.play('jump')
@@ -97,7 +101,7 @@ export default function Player() {
     if (player.actionT > 0) player.actionT -= dt
 
     // footsteps
-    if (player.grounded && player.speed > 1) {
+    if (player.grounded && player.speed > 1 && !player.riding) {
       const stepIdx = Math.floor((player.walkPhase || 0) / Math.PI)
       if (stepIdx !== lastStep.current) { lastStep.current = stepIdx; audio.step() }
     }
@@ -105,12 +109,13 @@ export default function Player() {
     if (group.current) {
       group.current.position.set(player.x, player.y, player.z)
       group.current.rotation.y = player.facing
+      if (town) syncRide()
     }
 
     if (s.phase !== 'playing') { input.interactQueued = false; return }
 
     // --- interactables ---
-    const list = town ? INTERACTABLES_TOWN : INTERACTABLES_SECRET
+    const list = town ? [...INTERACTABLES_TOWN, ...missionInteractables()] : INTERACTABLES_SECRET
     let nearest = null, best = Infinity
     for (const it of list) {
       if (it.kind === 'door' && !s.unlocked) continue
@@ -131,6 +136,7 @@ export default function Player() {
         }
       }
     }
+    if (mission.lock) nearest = null // no prompts during little cut-scenes
     if (!s.paused) s.setNearby(nearest ? nearest.id : null)
 
     if (input.interactQueued) {

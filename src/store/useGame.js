@@ -9,6 +9,11 @@ import { dog, dogCommand, resetDog } from '../game/dogState'
 import { SECRET_SPAWN, SPAWN, COLLIDERS_TOWN, COLLIDERS_SECRET } from '../game/layout'
 import { raycastBoxes } from '../game/collision'
 import { clearInput } from '../game/input'
+import { bindMissionStore, missionInteract } from '../game/mission'
+
+// Friendship scrapbook (photos survive a page reload)
+const loadBook = () => { try { return JSON.parse(localStorage.getItem('maryam-scrapbook') || '[]') } catch { return [] } }
+const saveBook = (b) => { try { localStorage.setItem('maryam-scrapbook', JSON.stringify(b)) } catch { /* storage full: keep it for this visit */ } }
 
 let noteId = 0
 const SOCIAL_IDS = ['mayor', 'gardener', 'kid', 'barista', 'clothing', 'accessories', 'gifts']
@@ -32,6 +37,12 @@ const initial = () => ({
   heldDrink: null,
   brewing: null, // { id, step }
   achievements: {},
+  mission: { step: 'idle', flowers: 0, runs: 0 }, // story mission snapshot for the UI
+  missionComplete: false,
+  missionEnding: false,
+  treatColor: null, // ice cream in Maryam's hand
+  scrapbook: loadBook(),
+  flash: 0,
   dialog: null, // { speaker, emoji, lines, index }
   panel: null, // 'cafe' | 'shop' | 'customize'
   shopTab: 'outfit',
@@ -91,6 +102,12 @@ export const useGame = create((set, get) => ({
   toggleMusic: () => { const on = !get().musicOn; audio.setMusic(on); set({ musicOn: on }) },
   toggleMute: () => { const m = !get().muted; audio.setMuted(m); set({ muted: m }) },
   setQuality: (q) => set({ quality: q }),
+  setTreat: (c) => set({ treatColor: c }),
+  addPhoto: (img, title) => {
+    const book = [{ img, title, date: new Date().toLocaleDateString() }, ...get().scrapbook].slice(0, 12)
+    saveBook(book)
+    set({ scrapbook: book, flash: Date.now() })
+  },
   toggleMap: () => set({ showMap: !get().showMap }),
 
   // ---------- UI helpers ----------
@@ -145,7 +162,7 @@ export const useGame = create((set, get) => ({
     }
     set({ panel, shopTab: shopTab || get().shopTab })
   },
-  closePanel: () => { audio.play('click'); set({ panel: null }) },
+  closePanel: () => { audio.play('click'); set({ panel: null, missionEnding: false }) },
   setShopTab: (t) => { audio.play('click'); set({ shopTab: t }) },
   closeReveal: () => {
     audio.play('click')
@@ -248,6 +265,9 @@ export const useGame = create((set, get) => ({
       case 'gift':
         if (s.giftStage === 'closed') get().openGift()
         break
+      case 'mission':
+        missionInteract(it.id)
+        break
       case 'dog':
         audio.play('woof', { rate: 1.1 + Math.random() * 0.2, volume: 0.6 })
         dog.hopT = 0.8
@@ -329,6 +349,8 @@ export const useGame = create((set, get) => ({
     }, 4200)
   },
 }))
+
+bindMissionStore(useGame)
 
 // Derived helpers ------------------------------------------------------------
 export function getQuests(s) {

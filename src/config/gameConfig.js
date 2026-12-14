@@ -168,6 +168,7 @@ export const DOG = {
 }
 
 export const ACHIEVEMENTS = {
+  dayOut: { name: 'Best Day Out', desc: 'Spent a whole day out with Hamna, Tipu and Biscuit.', emoji: '🚲' },
   firstSteps: { name: 'First Steps', desc: 'Started your little life.', emoji: '👣' },
   explorer: { name: 'Town Explorer', desc: 'Discovered all five locations.', emoji: '🗺️' },
   caffeinated: { name: 'Caffeinated', desc: 'Ordered a drink at the cafe.', emoji: '☕' },

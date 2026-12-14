@@ -207,6 +207,9 @@ export const COLLIDERS_TOWN = [
     const [hw, hd] = rot ? [d / 2, w / 2] : [w / 2, d / 2]
     return box(x - hw, x + hw, z - hd, z + hd, 5)
   }),
+  // Hamna's House and the Scoops ice cream kiosk (story mission)
+  box(-32, -26, -14, -8, 5),
+  box(21.2, 23.4, -21.8, -18.2, 3),
   // Park
   ...WATER_COLLIDERS,
   box(-0.26, -0.14, -29.2, -24.8, 0.9), box(2.14, 2.26, -29.2, -24.8, 0.9), // bridge railings

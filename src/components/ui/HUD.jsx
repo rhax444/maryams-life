@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Music, Music2, Volume2, VolumeX, Pause, Map as MapIcon, ChevronDown, CheckCircle2, Circle, Heart, KeyRound, MapPin } from 'lucide-react'
+import { Music, Music2, Volume2, VolumeX, Pause, Map as MapIcon, ChevronDown, CheckCircle2, Circle, Heart, KeyRound, MapPin, BookHeart, Bike } from 'lucide-react'
 import { useGame, getQuests } from '../../store/useGame'
 import { FRIEND_NAME, LOCATIONS, MISC } from '../../config/gameConfig'
 import { MAP_MARKERS, ROADS, INTERACTABLES_TOWN, INTERACTABLES_SECRET, LAKE, SCENIC } from '../../game/layout'
 import { player } from '../../game/playerState'
 import { dog } from '../../game/dogState'
 import { DOG } from '../../config/gameConfig'
+import { OBJECTIVES, objectiveIndex, missionTarget, missionInteractables, MISSION_TITLE } from '../../game/mission'
 
 // Re-render on resize / rotation so phone layouts adapt immediately
 function useScreen() {
@@ -63,6 +64,46 @@ function QuestTracker() {
   )
 }
 
+// Story mission objectives (collapsible, like the quest tracker)
+function MissionTracker() {
+  const m = useGame((s) => s.mission)
+  const isTouch = useGame((s) => s.isTouch)
+  const [open, setOpen] = useState(typeof window !== 'undefined' && window.innerWidth > 640)
+  const idx = objectiveIndex(m.step)
+  const done = m.step === 'done'
+  const cur = OBJECTIVES[idx]
+  const label = (o) => (o.count ? `${o.text} (${m.flowers}/5)` : o.text)
+  return (
+    <div className={`game-panel mt-2 overflow-hidden px-3 py-2 !rounded-2xl ${isTouch ? 'w-[min(240px,calc(100vw-150px))] sm:w-[260px]' : 'w-[230px] sm:w-[260px]'}`}>
+      <button className="flex w-full items-center justify-between text-left" onClick={() => setOpen(!open)}>
+        <div>
+          <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-[#f07aa8]"><Bike size={12} /> {done ? 'Mission complete' : 'Story mission'}</div>
+          <div className="text-sm font-semibold text-[#4a3b5c]">{done ? `${MISSION_TITLE} ❤️` : label(cur)}</div>
+        </div>
+        <ChevronDown size={18} className={`text-[#f0a8c6] transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <ul className="mt-2 space-y-1 border-t border-[#fbe3ee] pt-2">
+          <li className="text-[11px] font-bold text-[#8f74d6]">{MISSION_TITLE}</li>
+          {OBJECTIVES.map((o, i) => (
+            <li key={o.id} className={`flex items-center gap-2 text-xs ${i < idx || done ? 'text-[#9ac9b0] line-through' : i === idx ? 'font-semibold text-[#e5739d]' : 'text-[#8a7b9a]'}`}>
+              {i < idx || done ? <CheckCircle2 size={14} /> : <Circle size={14} />}
+              {label(o)}
+            </li>
+          ))}
+          {done && <li className="pt-1 text-[11px] text-[#8a7b9a]">Ring Hamna's doorbell to play it again.</li>}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+function ScrapbookButton() {
+  const n = useGame((s) => s.scrapbook.length)
+  if (!n) return null
+  return <button className="icon-btn" onClick={() => useGame.getState().openPanel('scrapbook')} title="Friendship scrapbook"><BookHeart size={20} /></button>
+}
+
 const WORLD = 128
 function Minimap({ size = 168 }) {
   const MAP = size
@@ -71,6 +112,7 @@ function Minimap({ size = 168 }) {
   const unlocked = useGame((s) => s.unlocked)
   const arrow = useRef()
   const dogDot = useRef()
+  const star = useRef()
   useEffect(() => {
     let raf, lastArrow = '', lastDog = ''
     const loop = () => {
@@ -79,6 +121,11 @@ function Minimap({ size = 168 }) {
       if (arrow.current && a !== lastArrow) { arrow.current.setAttribute('transform', a); lastArrow = a }
       const dx = mx(dog.x).toFixed(1), dz = mx(dog.z).toFixed(1)
       if (dogDot.current && dx + dz !== lastDog) { dogDot.current.setAttribute('cx', dx); dogDot.current.setAttribute('cy', dz); lastDog = dx + dz }
+      const mt = missionTarget()
+      if (star.current) {
+        const st = mt ? `translate(${mx(mt.x).toFixed(1)} ${mx(mt.z).toFixed(1)})` : 'hidden'
+        if (st !== star.current.dataset.t) { star.current.dataset.t = st; star.current.style.display = mt ? '' : 'none'; if (mt) star.current.setAttribute('transform', st) }
+      }
       raf = requestAnimationFrame(loop)
     }
     loop()
@@ -97,6 +144,10 @@ function Minimap({ size = 168 }) {
         <ellipse cx={mx(LAKE.x)} cy={mx(LAKE.z)} rx={(LAKE.rx / WORLD) * MAP} ry={(LAKE.rz / WORLD) * MAP} fill="#9fd8ff" />
         {Object.values(SCENIC).map((p) => <circle key={p.name} cx={mx(p.x)} cy={mx(p.z)} r={(p.r / WORLD) * MAP} fill="#f3dcc1" />)}
         <circle ref={dogDot} r={2.6} fill="#e8b07a" stroke="#fff" strokeWidth={1} />
+        <g ref={star} style={{ display: 'none' }}>
+          <circle r={7} fill="#ffd54a" opacity={0.35} />
+          <text textAnchor="middle" dominantBaseline="central" fontSize={10}>⭐</text>
+        </g>
         {MAP_MARKERS.map((m) => {
           const known = discovered[m.id]
           const emoji = m.id === 'secret' ? (unlocked ? '🔓' : '🔒') : LOCATIONS[m.id].emoji
@@ -123,7 +174,7 @@ function InteractPrompt() {
   const unlocked = useGame((s) => s.unlocked)
   const it = nearby === 'dog'
     ? { id: 'dog', label: `Play with ${DOG.name}` }
-    : nearby ? [...INTERACTABLES_TOWN, ...INTERACTABLES_SECRET].find((i) => i.id === nearby) : null
+    : nearby ? [...INTERACTABLES_TOWN, ...INTERACTABLES_SECRET, ...missionInteractables()].find((i) => i.id === nearby) : null
   const label = it?.id === 'gate' && unlocked ? 'Open gate' : it?.label
   const show = it && !blocked
   return (
@@ -222,6 +273,7 @@ export default function HUD() {
           </div>
         </div>
         <QuestTracker />
+        <MissionTracker />
         <div className="mt-2 flex gap-1.5 sm:hidden">
           <Stat label="Hearts" icon={<Heart size={16} className="text-[#ff6fa3]" fill="#ff9cc2" />} value={`${hearts}/3`} color="#e5739d" />
           <Stat label="Golden keys" icon={<KeyRound size={16} className="text-[#e0a800]" />} value={`${keys}/3`} color="#c99400" />
@@ -237,6 +289,7 @@ export default function HUD() {
           <Stat label="Locations" icon={<MapPin size={16} className="text-[#8f74d6]" />} value={`${found}/5`} color="#8f74d6" />
         </div>
         <div className={isTouch ? 'grid grid-cols-2 gap-1.5 sm:flex sm:flex-row' : 'flex flex-col gap-1.5 sm:flex-row'}>
+          <ScrapbookButton />
           <button className="icon-btn" onClick={toggleMusic} title="Music">{musicOn ? <Music size={20} /> : <Music2 size={20} className="opacity-40" />}</button>
           <button className="icon-btn" onClick={toggleMute} title="Sound">{muted ? <VolumeX size={20} /> : <Volume2 size={20} />}</button>
           <button className="icon-btn" onClick={toggleMap} title="Map">{<MapIcon size={20} className={showMap ? '' : 'opacity-40'} />}</button>

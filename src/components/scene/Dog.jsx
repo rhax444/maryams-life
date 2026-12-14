@@ -149,6 +149,7 @@ function throwTarget(c) {
 
 function startActivity(id, c) {
   const s = c.s
+  if (id === 'chase') { startChase(c); return }
   if (id === 'fetch') {
     const target = throwTarget(c)
     if (!target) { s.notify(DOG.name, 'Not enough room to throw here. Try somewhere more open!', '🎾'); return }
@@ -225,7 +226,9 @@ function think(dt, t) {
   } else { nav.bestDist = dist; nav.noProgT = 0 }
 
   // never lost: too far away or stuck for a while -> pop up next to Maryam
-  if (dist > 24 || nav.stuckT > 1.4 || nav.noProgT > 3) {
+  // on the bike ride: never "lost" (if the run to the bike gets stuck, she just hops in)
+  if (dog.mode === 'toBasket' && (dist > 24 || nav.stuckT > 1.4 || nav.noProgT > 3)) { nav.noProgT = 0; nav.stuckT = 0; setMode('basket') }
+  if (dog.mode !== 'basket' && dog.mode !== 'hopOut' && (dist > 24 || nav.stuckT > 1.4 || nav.noProgT > 3)) {
     nav.noProgT = 0; nav.bestDist = 0
     if (dog.mode === 'fetch') { dog.ball.state = 'none'; dog.mouth = null; dog.lockT = 0 }
     if (!['cuddle'].includes(dog.mode)) setMode('follow')
@@ -443,12 +446,49 @@ function think(dt, t) {
       if (!(player.action === 'sit' && player.actionT > 0)) setMode('follow')
       break
     }
+    // ---------------- bike ride with the friends ----------------
+    case 'toBasket': {
+      const b = dog.basket
+      if (!b) { setMode('follow'); break }
+      wag = 1
+      nav.stuckT = 0
+      if (dog.phase !== 'jump') {
+        stepTo(b.x, b.z, 6, dt, c, 0.05)
+        if (Math.hypot(b.x - dog.x, b.z - dog.z) < 0.8 || dog.modeT > 4) { dog.phase = 'jump'; dog.modeT = 0; dog.jx = dog.x; dog.jz = dog.z; bark(0.5) }
+      } else {
+        // a happy little leap up into the basket
+        const k = Math.min(1, dog.modeT / 0.45)
+        dog.x = dog.jx + (b.x - dog.jx) * k; dog.z = dog.jz + (b.z - dog.jz) * k
+        dog.yOverride = b.y * k + Math.sin(k * Math.PI) * 0.55
+        dog.facing = angleLerp(dog.facing, b.facing, Math.min(1, dt * 8))
+        if (k >= 1) { setMode('basket'); dog.heartsT = 1.4 }
+      }
+      break
+    }
+    case 'basket': {
+      const b = dog.basket
+      dog.x = b.x; dog.z = b.z; dog.yOverride = b.y; dog.facing = b.facing
+      wag = 1
+      nav.stuckT = 0
+      break
+    }
+    case 'hopOut': {
+      const b = dog.basket
+      const side = b.facing + Math.PI / 2
+      const k = Math.min(1, dog.modeT / 0.45)
+      dog.x = b.x + Math.sin(side) * 0.9 * k; dog.z = b.z + Math.cos(side) * 0.9 * k
+      dog.yOverride = b.y * (1 - k) + Math.sin(k * Math.PI) * 0.45 + (c.town ? groundHeight(dog.x, dog.z) * k : 0)
+      nav.stuckT = 0
+      if (k >= 1) { dog.hopT = 0.5; setMode('sit') }
+      break
+    }
     default:
       setMode('follow')
   }
 
   dog.wag += (wag - dog.wag) * Math.min(1, dt * 4)
   dog.y = c.town ? groundHeight(dog.x, dog.z) : 0
+  if (dog.yOverride != null) { dog.y = dog.yOverride; dog.yOverride = null }
 }
 
 function startChase(c) {
@@ -569,7 +609,8 @@ export default function Dog() {
 
     // ---- pose ----
     const m = dog.mode, ph = dog.phase
-    const moving = v > 0.3
+    const inBasket = m === 'basket'
+    const moving = v > 0.3 && !inBasket
     if (moving) gait.current += dt * (7 + v * 2.1)
     const g = gait.current
     const amp = Math.min(v / 4, 1) * 0.75
@@ -577,7 +618,7 @@ export default function Dog() {
     let py = 0, prx = 0, prz = 0, pz = 0, hx = 0, hy = 0, hz = 0
     let a = 0, b = 0, c2 = 0, d = 0 // FL FR BL BR
     let tailUp = 0.75, sleepy = false, happy = false
-    const sitting = (m === 'sit' && !moving) || ((m === 'pet' || m === 'feed') && ph !== 'approach') || (m === 'fetch' && ph === 'drop') || (m === 'flower' && ph === 'give')
+    const sitting = inBasket || (m === 'sit' && !moving) || ((m === 'pet' || m === 'feed') && ph !== 'approach') || (m === 'fetch' && ph === 'drop') || (m === 'flower' && ph === 'give')
     const lying = m === 'sleep' || (m === 'cuddle' && ph === 'snug')
     const toMaryam = angleDiff(dog.facing, Math.atan2(player.x - dog.x, player.z - dog.z))
     if (moving && !lying) {
@@ -627,7 +668,10 @@ export default function Dog() {
       tail.current.rotation.y = Math.sin(t * (9 + w * 13)) * (0.12 + w * 0.7)
       tail.current.rotation.x = THREE.MathUtils.lerp(tail.current.rotation.x, -tailUp, Math.min(1, dt * 6))
     }
-    const flop = moving ? Math.sin(g * 2) * 0.18 * amp : Math.sin(t * 1.3) * 0.04
+    // in the bike basket the ears bounce and flap with the ride
+    const ride = inBasket ? Math.min((player.rideSpd || 0) / 9, 1) : 0
+    const flop = inBasket ? Math.sin(t * 11) * (0.06 + 0.2 * ride) + ride * 0.45 : moving ? Math.sin(g * 2) * 0.18 * amp : Math.sin(t * 1.3) * 0.04
+    if (inBasket && ride > 0.2) happy = true
     if (earL.current) earL.current.rotation.z = 0.35 + flop + (running ? 0.35 : 0)
     if (earR.current) earR.current.rotation.z = -0.35 - flop - (running ? 0.35 : 0)
     // eyes: blink, sleep, happy squint
