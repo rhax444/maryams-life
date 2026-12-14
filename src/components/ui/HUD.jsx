@@ -124,7 +124,7 @@ function ScrapbookButton() {
   return <button className="icon-btn" onClick={() => useGame.getState().openPanel('scrapbook')} title="Friendship scrapbook"><BookHeart size={20} /></button>
 }
 
-const WORLD = 128
+const WORLD = 156
 function Minimap({ size = 168 }) {
   const MAP = size
   const mx = (x) => ((x + WORLD / 2) / WORLD) * MAP

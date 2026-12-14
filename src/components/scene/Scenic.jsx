@@ -311,7 +311,7 @@ export default function Scenic() {
       <PicnicMeadow />
       {SCENIC_BENCHES.map(([bx, bz, rot, color], i) => <Bench key={i} position={[bx, 0, bz]} rotation={rot} color={color} />)}
       {/* little shrubs that soften the new paths */}
-      {[[-13, -36.6], [13, -36.6], [-27, 38.6], [27, 38.6], [7.6, 36], [12.4, 36], [49.5, 6], [54.5, 6], [-45.6, -4], [-50.4, -4]].map(([bx, bz], i) => (
+      {[[-13, -36.6], [13, -36.6], [-31, 44.4], [31, 44.4], [9.1, 41.4], [13.9, 41.4], [57.3, 6.9], [62.3, 6.9], [-52.8, -4.6], [-57.6, -4.6]].map(([bx, bz], i) => (
         <Bush key={i} position={[bx, 0, bz]} scale={0.8} flowers={['#ffd36b', '#c8b6f2', '#ff9cc2'][i % 3]} />
       ))}
     </group>

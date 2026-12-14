@@ -14,22 +14,21 @@ export const MISSION_TITLE = 'A Day Out With Friends'
 export const MISSION_END = 'Some of the best days are spent with your favourite people, making the simplest moments unforgettable. ❤️'
 
 // Places (all on open ground, checked against the town colliders)
-export const HAMNA_HOUSE = { x: -29, z: -11, w: 6, d: 6, rot: Math.PI / 2 } // door faces east, towards the west road
-export const HAMNA_DOOR = { x: -25.6, z: -11 }
-export const MEET = { x: -10.5, z: 13.4 } // by the signpost junction
-export const KIOSK = { x: 22, z: -20 } // "Scoops" ice cream kiosk, counter faces west
+export const HAMNA_HOUSE = { x: -33.35, z: -12.65, w: 6, d: 6, rot: Math.PI / 2 } // door faces east, towards the west road
+export const HAMNA_DOOR = { x: -29.95, z: -12.65 }
+export const MEET = { x: -13.2, z: 15.7 } // by the signpost junction
+export const KIOSK = { x: 25.3, z: -23 } // "Scoops" ice cream kiosk, counter faces west
 export const BRIDGE_SPOT = { x: 1, z: -23.6 }
-export const MEADOW = { x: -47, z: -8 }
+export const MEADOW = { x: -54.2, z: -9.8 }
 export const FLOWER_SPOTS = [
-  { x: -3.5, z: 11.6 }, { x: 4.6, z: 10.6 }, { x: 1.2, z: 1.2 }, { x: -1.6, z: -14.6 }, { x: 2.4, z: -20.4 },
+  { x: -4, z: 13.2 }, { x: 5.3, z: 12.4 }, { x: 1.2, z: 1.2 }, { x: -1.6, z: -14.6 }, { x: 2.4, z: -20.4 },
 ]
 const BIKE_PARK = [
-  { x: -10.6, z: 12.8, facing: Math.PI / 2 }, // Maryam (pink, puppy basket)
-  { x: -9.0, z: 12.0, facing: Math.PI / 2 }, // Hamna
-  { x: -7.4, z: 12.8, facing: Math.PI / 2 }, // Tipu
+  { x: -13.3, z: 15.1, facing: Math.PI / 2 }, // Maryam (pink, puppy basket)
+  { x: -11.7, z: 14.3, facing: Math.PI / 2 }, // Hamna
+  { x: -10.1, z: 15.1, facing: Math.PI / 2 }, // Tipu
 ]
 export const BIKE_COLORS = ['#ff9cc2', '#c8b6f2', '#9fdcbc']
-export const RACE_PAR = 26 // seconds; beat it and Maryam wins
 
 export const FRIEND_LOOKS = {
   hamna: { look: { hairColor: '#3b2622', outfitColor: '#c8b6f2', hairStyle: 'long', hairAccessory: 'flower', skin: '#f2c9a8' }, extras: { top: '#fff6e9' } },
@@ -55,8 +54,7 @@ export const OBJECTIVES = [
   { id: 'flowers', text: 'Collect flowers along the ride', hint: 'Follow the ⭐ on the map.', at: ['flowers'], count: true },
   { id: 'bridge', text: 'Ride to the park bridge', hint: 'Take the path south through the park.', at: ['toBridge', 'bridgePhoto'] },
   { id: 'play', text: 'Head to Picnic Meadow', hint: 'Follow the ⭐ on the map.', at: ['toMeadow', 'play'] },
-  { id: 'race', text: 'Race to the finish!', hint: 'Pedal fast!', at: ['countdown', 'race'] },
-  { id: 'icecream', text: 'Order at the kiosk', hint: 'Walk up to the counter.', at: ['kiosk', 'eating'] },
+  { id: 'icecream', text: 'Order at the kiosk', hint: 'Ride over and walk up to the counter.', at: ['toKiosk', 'kiosk', 'eating'] },
   { id: 'photo', text: 'Gather everyone together', hint: 'One last moment to remember.', at: ['finalPhoto', 'finalShot'] },
 ]
 const ORDER = OBJECTIVES.flatMap((o) => o.at)
@@ -75,7 +73,6 @@ export const mission = {
   tipu: friend('tipu'),
   bikes: BIKE_PARK.map((b) => ({ ...b, shown: false, rider: null, speed: 0 })),
   trail: [],
-  raceT: 0,
   shot: null, // { label, t, done } photo request handled by the scene
   basket: { x: 0, y: 0, z: 0, facing: 0 },
 }
@@ -138,7 +135,7 @@ export function missionTarget() {
     case 'flowers': { const i = mission.flowers.findIndex((f) => !f); return i >= 0 ? FLOWER_SPOTS[i] : null }
     case 'toBridge': return BRIDGE_SPOT
     case 'toMeadow': return MEADOW
-    case 'countdown': case 'race': case 'kiosk': return { x: KIOSK.x - 2.2, z: KIOSK.z }
+    case 'toKiosk': case 'kiosk': return { x: KIOSK.x - 2.2, z: KIOSK.z }
     default: return null
   }
 }
@@ -146,7 +143,7 @@ export function missionTarget() {
 // ---------- start / reset ----------
 function resetMission() {
   const { hamna, tipu } = mission
-  Object.assign(mission, { lock: false, riding: false, raceT: 0, shot: null, cones: null })
+  Object.assign(mission, { lock: false, riding: false, shot: null, cones: null })
   mission.flowers = mission.flowers.map(() => false)
   mission.trail.length = 0
   for (const f of [hamna, tipu]) { f.mode = 'hidden'; f.riding = false; f.action = null; f.actionT = 0; f.onArrive = null }
@@ -303,7 +300,7 @@ export function chooseFlavour(id) {
   mission.lock = true
   talk([
     H(`${hamnaF.name} for me! ${hamnaF.emoji} My favourite.`),
-    T(`${tipuF.name}, obviously. ${tipuF.emoji} Double scoop. Racing is hungry work.`),
+    T(`${tipuF.name}, obviously. ${tipuF.emoji} Double scoop. Cycling is hungry work.`),
     M(`${mine.name} ${mine.emoji}... and a pup cup for ${DOG.name}!`),
   ], () => {
     dogCommand('feed')
@@ -360,7 +357,7 @@ export function missionTick(dt) {
       if (w > 2.4 && w < 2.5) { player.action = 'drink'; player.actionT = 0.9 } // checks her "watch"
       if (w > 3.2 && tipu.mode === 'hidden') {
         // here he comes, sprinting down the main road
-        place(tipu, MEET.x + 22, 12.4, -Math.PI / 2)
+        place(tipu, MEET.x + 22, MEET.z - 1, -Math.PI / 2)
         mission.bikes.forEach((b) => (b.shown = true)) // he parked them just round the corner
         tipu.mode = 'script'; tipu.tx = MEET.x + 1.6; tipu.tz = MEET.z - 0.9; tipu.sp = 7.4
         tipu.onArrive = () => {
@@ -438,49 +435,29 @@ export function missionTick(dt) {
       if (dog.mode === 'fetch') mission.fetchSeen = true
       if (mission.fetchSeen && dog.mode !== 'fetch' && mission.stepT > 4) {
         hamna.actionT = 0
-        go('countdown')
+        go('toKiosk')
         mission.lock = true
-        talk([T("Okay... race to the ice cream kiosk? Last one there pays!"), H("You're on, Tipu!"), M("Hold on tight, " + DOG.name + '!')], () => {
+        talk([
+          T('All this playing made me hungry. Ice cream, anyone?'),
+          H('Yes! The Scoops kiosk is just past the park.'),
+          M(`Hop in, ${DOG.name}! Ice cream time!`),
+        ], () => {
           mountAll()
-          mission.lock = true
-          mission.countT = 3.2
+          hamna.gap = 2.2; tipu.gap = 2.6
+          s.notify(MISSION_TITLE, 'Ride to the Scoops ice cream kiosk!', '🍦')
         })
       }
       break
-    case 'countdown':
-      if (mission.countT != null) {
-        const before = Math.ceil(mission.countT)
-        mission.countT -= dt
-        const now = Math.ceil(mission.countT)
-        if (now !== before && now > 0) { s.showBanner(String(now), 'Get ready...', '🚲'); audio.play('pop') }
-        if (mission.countT <= 0) {
-          mission.countT = null
-          s.showBanner('GO!', 'Race to the ice cream kiosk', '🏁')
-          audio.play('bell')
-          mission.lock = false
-          mission.raceT = 0
-          hamna.gap = 1.9; tipu.gap = 2.3
-          go('race')
-        }
-      }
-      break
-    case 'race':
-      mission.raceT += dt
+    case 'toKiosk':
       if (near(player, KIOSK.x - 2.2, KIOSK.z, 3)) {
-        const win = mission.raceT <= RACE_PAR
         dismountAll()
         hamna.mode = tipu.mode = 'idle'
         place(hamna, KIOSK.x - 3.4, KIOSK.z + 1.4, Math.PI / 2); place(tipu, KIOSK.x - 3.2, KIOSK.z - 1.5, Math.PI / 2)
         go('kiosk')
-        s.showBanner(win ? 'You win!' : 'Tipu wins!', `${mission.raceT.toFixed(1)} seconds`, win ? '🏆' : '😆')
-        act(win ? hamna : tipu, 'cheer', 1.8)
-        talk(win ? [
+        act(hamna, 'cheer', 1.4)
+        talk([
           T('That cycling was harder than I expected!'),
-          H('You were the one calling it a race! 😂'),
-          M('At least we earned this ice cream.'),
-        ] : [
-          T("I WON! First time in my life I've arrived somewhere first!"),
-          H('Somebody write down the date.'),
+          H('You were the one who wanted to take the long way! 😂'),
           M('At least we earned this ice cream.'),
         ])
       }

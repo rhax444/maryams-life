@@ -56,13 +56,13 @@ export default function Town() {
       <District offset={OFFSETS.secret}><SecretHouse /></District>
       <Scenic />
       <Mission />
-      <NPC id="mayor" position={[-4, 0, 15.6]} rotation={Math.PI} {...NPC_LOOKS.mayor} bubbleY={2.6} />
-      <Signpost position={[-16.6, 0, 15.8]} />
-      {[[-12, 16.5], [12, 16.6], [-30, 16.5], [16, -1], [-18, -27]].map(([x, z], i) => <Bush key={i} position={[x, 0, z]} />)}
+      <NPC id="mayor" position={[-4.6, 0, 17.9]} rotation={Math.PI} {...NPC_LOOKS.mayor} bubbleY={2.6} />
+      <Signpost position={[-19.3, 0, 18.1]} />
+      {[[-13.8, 18.8], [13.8, 18.9], [-34.5, 18.8], [18.4, -1.15], [-20.7, -31.05]].map(([x, z], i) => <Bush key={i} position={[x, 0, z]} />)}
       <Collectibles />
       <InteractMarker />
       <Clouds count={low ? 6 : 12} />
-      <Butterflies count={low ? 8 : 20} spread={42} />
+      <Butterflies count={low ? 8 : 20} spread={48} />
       <Birds count={low ? 3 : 6} />
       <Pollen quality={quality} />
     </group>

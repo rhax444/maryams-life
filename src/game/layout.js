@@ -3,45 +3,51 @@
 //
 // The town was expanded by moving each district outward as a whole (its inner layout is
 // unchanged), growing the island and adding a few scenic corners in the new space.
+// Second expansion: the central park and Lily Lake stay put; everything around them sits 15%
+// further from the centre (positions only, sizes unchanged), and roads + paths are wider.
 
-export const ISLAND_R = 68 // radius of the grassy island
-export const WALK_R = 60 // Maryam (and her dog) can roam this far from the centre
-export const BOUNDS = 60
+export const SPREAD = 1.15
+const inCore = (x, z) => Math.abs(x) <= 15.5 && z <= 7 // the park + Lily Lake (unchanged)
+const spread = (x, z) => (inCore(x, z) ? [x, z] : [+(x * SPREAD).toFixed(2), +(z * SPREAD).toFixed(2)])
+
+export const ISLAND_R = 78 // radius of the grassy island
+export const WALK_R = 69 // Maryam (and her dog) can roam this far from the centre
+export const BOUNDS = 69
 
 // District offsets: every building, prop, collider and interactable of a district moves together
 export const OFFSETS = {
-  home: [-4, 4],
-  cafe: [4, 4],
-  hall: [0, 4],
-  shops: [8, 0],
-  secret: [-6, -4],
+  home: [-7.6, 8.2],
+  cafe: [7.6, 8.2],
+  hall: [0, 8.2],
+  shops: [14, -1.65],
+  secret: [-11.25, -8.5],
 }
 
-export const SPAWN = { x: -24, z: 28, facing: Math.PI, yaw: Math.PI }
+export const SPAWN = { x: -27.6, z: 32.2, facing: Math.PI, yaw: Math.PI }
 export const SECRET_SPAWN = { x: 0, z: 3, facing: Math.PI, yaw: 0 }
 
 // --- Location regions (for "current location" + discovery) -------------------
 export const REGIONS = [
-  { id: 'bedroom', minX: -29.5, maxX: -18.5, minZ: 23.6, maxZ: 32.5 },
-  { id: 'cafe', minX: 18, maxX: 30, minZ: 18, maxZ: 32.5 },
-  { id: 'shops', minX: 30, maxX: 47, minZ: -26, maxZ: 4 },
-  { id: 'secret', minX: -43, maxX: -21.5, minZ: -41, maxZ: -19 },
+  { id: 'bedroom', minX: -33.1, maxX: -22.1, minZ: 27.8, maxZ: 36.7 },
+  { id: 'cafe', minX: 21.6, maxX: 33.6, minZ: 22.2, maxZ: 36.7 },
+  { id: 'shops', minX: 36, maxX: 53, minZ: -27.65, maxZ: 2.35 },
+  { id: 'secret', minX: -48.25, maxX: -26.75, minZ: -45.5, maxZ: -23.5 },
   { id: 'park', minX: -12.5, maxX: 15, minZ: -29, maxZ: 7 },
 ]
 
 // Interior rooms where the camera gently swings to look through the open side
 export const INTERIORS = [
-  { minX: -29, maxX: -19, minZ: 24, maxZ: 32, yaw: Math.PI },
-  { minX: 19, maxX: 29, minZ: 24, maxZ: 32, yaw: Math.PI },
+  { minX: -32.6, maxX: -22.6, minZ: 28.2, maxZ: 36.2, yaw: Math.PI },
+  { minX: 22.6, maxX: 32.6, minZ: 28.2, maxZ: 36.2, yaw: Math.PI },
 ]
 
 // Minimap markers
 export const MAP_MARKERS = [
-  { id: 'bedroom', x: -24, z: 28 },
-  { id: 'cafe', x: 24, z: 28 },
+  { id: 'bedroom', x: -27.6, z: 32.2 },
+  { id: 'cafe', x: 27.6, z: 32.2 },
   { id: 'park', x: 1, z: -10 },
-  { id: 'shops', x: 40, z: -11 },
-  { id: 'secret', x: -35, z: -30 },
+  { id: 'shops', x: 46, z: -12.65 },
+  { id: 'secret', x: -40.25, z: -34.5 },
 ]
 
 // --- Water ---------------------------------------------------------------------
@@ -50,29 +56,29 @@ export const PIER = { x: 8, minZ: -48.3, maxZ: -41.2, w: 2 }
 
 // --- Scenic corners added with the town expansion (round plazas) --------------
 export const SCENIC = {
-  rose: { x: 0, z: 45.5, r: 5.6, name: 'Rose Garden' },
-  sweetpea: { x: 52, z: -4, r: 5, name: 'Sweetpea Garden' },
-  picnic: { x: -48, z: -12, r: 5, name: 'Picnic Meadow' },
+  rose: { x: 0, z: 52.3, r: 5.6, name: 'Rose Garden' },
+  sweetpea: { x: 59.8, z: -4.6, r: 5, name: 'Sweetpea Garden' },
+  picnic: { x: -55.2, z: -13.8, r: 5, name: 'Picnic Meadow' },
 }
 
 // --- Roads & paths (purely visual + used to keep flowers off them) ----------
 export const ROADS = [
-  { x: 0, z: 12, w: 118, d: 5.4, kind: 'road' }, // main east-west road
-  { x: -14.4, z: -11, w: 4.4, d: 46, kind: 'road' }, // west road
-  { x: 34.6, z: -10, w: 5.4, d: 44, kind: 'street' }, // shopping street
-  { x: -24, z: 19.5, w: 3.6, d: 9.4, kind: 'path' }, // bedroom path
-  { x: 24, z: 19.5, w: 3.6, d: 9.4, kind: 'path' }, // cafe path
-  { x: 1, z: -8.5, w: 3.2, d: 37, kind: 'path' }, // park north-south
-  { x: 9.95, z: -8, w: 43.9, d: 3.2, kind: 'path' }, // park east-west (now reaches the shops)
-  { x: -20.3, z: -30, w: 7.4, d: 3.2, kind: 'path' }, // to secret gate
-  { x: 0, z: 19.9, w: 3.4, d: 10.2, kind: 'path' }, // town hall
+  { x: 0, z: 13.8, w: 136, d: 6.4, kind: 'road' }, // main east-west road
+  { x: -16.6, z: -11.6, w: 5.4, d: 50.8, kind: 'road' }, // west road
+  { x: 40.6, z: -9.9, w: 5.4, d: 47.5, kind: 'street' }, // shopping street
+  { x: -27.6, z: 22.6, w: 4.2, d: 11.2, kind: 'path' }, // bedroom path
+  { x: 27.6, z: 22.6, w: 4.2, d: 11.2, kind: 'path' }, // cafe path
+  { x: 1, z: -8, w: 3.8, d: 38, kind: 'path' }, // park north-south
+  { x: 11.8, z: -8, w: 51.6, d: 3.8, kind: 'path' }, // park east-west (west road to the shops)
+  { x: -24.3, z: -34.5, w: 10, d: 3.8, kind: 'path' }, // to secret gate
+  { x: 0, z: 23.1, w: 4, d: 12.2, kind: 'path' }, // town hall
   // scenic paths
-  { x: 1, z: -33.5, w: 3.2, d: 8.6, kind: 'path' }, // bridge to the lake
-  { x: 7, z: -39.3, w: 30, d: 3, kind: 'path' }, // lakeside promenade
-  { x: 10, z: 25.9, w: 3, d: 22.4, kind: 'path' }, // lane to the south promenade
-  { x: 0, z: 38.6, w: 50, d: 3, kind: 'path' }, // south promenade
-  { x: 52, z: 5.15, w: 3, d: 8.3, kind: 'path' }, // to Sweetpea Garden
-  { x: -48, z: 1.15, w: 3, d: 16.6, kind: 'path' }, // to Picnic Meadow
+  { x: 1, z: -33.5, w: 3.4, d: 8.6, kind: 'path' }, // bridge to the lake
+  { x: 7, z: -39.3, w: 30, d: 3.4, kind: 'path' }, // lakeside promenade
+  { x: 11.5, z: 30, w: 3.6, d: 26, kind: 'path' }, // lane to the south promenade
+  { x: 0, z: 44.4, w: 57.5, d: 3.6, kind: 'path' }, // south promenade
+  { x: 59.8, z: 5.5, w: 3.6, d: 10.2, kind: 'path' }, // to Sweetpea Garden
+  { x: -55.2, z: 0.9, w: 3.6, d: 19.4, kind: 'path' }, // to Picnic Meadow
 ]
 
 // --- Colliders --------------------------------------------------------------
@@ -99,7 +105,7 @@ function roomWalls(minX, maxX, minZ, maxZ, gapMin, gapMax) {
   ]
 }
 
-export const TREES = [
+const TREES_BASE = [
   // park
   [-10, -12, 'round', '#9be3c4'], [12, -2, 'cherry', '#f6b5cf'], [-11, -23.5, 'round', '#a7dcb5'],
   [13, -20, 'pine', '#86cfa6'], [-3, -23.5, 'cherry', '#f9c4d9'], [8.5, -12, 'round', '#b8e6c9'],
@@ -123,13 +129,14 @@ export const TREES = [
   [56, 5, 'round', '#a7dcb5'], [47.5, -19, 'cherry', '#f3a8c8'], [-54, -8, 'round', '#b0e3c8'], [-44, -18.5, 'cherry', '#f6b5cf'],
   [-52, -19, 'pine', '#86cfa6'], [-48, 21, 'round', '#9be3c4'], [49, 22, 'cherry', '#f9c4d9'], [-50, 30, 'lav', '#d3c2f5'],
 ]
+export const TREES = TREES_BASE.map(([x, z, ...rest]) => [...spread(x, z), ...rest])
 
 // Decorative houses around town: [x, z, w, d, wallColor, roofColor, rotation]
 export const HOUSES = [
-  [-41, 26, 6, 6, '#bfe0f7', '#8fa8e8', 0],
-  [0, 28, 8, 6, '#e3d6fb', '#a48ae6', 0], // Town Hall
-  [41, 26, 6, 6, '#c9f0de', '#7cc9a6', 0],
-  [-40, 2, 6, 6, '#fff0b8', '#f0a868', Math.PI / 2],
+  [-47.15, 29.9, 6, 6, '#bfe0f7', '#8fa8e8', 0],
+  [0, 32.2, 8, 6, '#e3d6fb', '#a48ae6', 0], // Town Hall
+  [47.15, 29.9, 6, 6, '#c9f0de', '#7cc9a6', 0],
+  [-46, 2.3, 6, 6, '#fff0b8', '#f0a868', Math.PI / 2],
 ]
 
 export const BENCHES = [
@@ -141,13 +148,13 @@ export const BENCHES = [
 // Benches in the new scenic corners: [x, z, rotationY, color]
 export const SCENIC_BENCHES = [
   [-4, -37, Math.PI, '#f7a8c4'], [16, -37, Math.PI, '#a9d6f5'], // lake promenade, facing the water
-  [-14, 41, 0, '#c8b6f2'], [14, 41, 0, '#f7a8c4'], // south promenade, facing out
-  [-44.5, -15, -Math.PI / 2 - 0.5, '#b5ead7'], [-51.5, -15, Math.PI / 2 + 0.5, '#ffd36b'], // picnic meadow
+  [-16.1, 46.8, 0, '#c8b6f2'], [16.1, 46.8, 0, '#f7a8c4'], // south promenade, facing out
+  [-51.7, -16.8, -Math.PI / 2 - 0.5, '#b5ead7'], [-58.7, -16.8, Math.PI / 2 + 0.5, '#ffd36b'], // picnic meadow
 ]
 
-export const LAMPS = [-52, -38, -29, -19, -9, 6, 16, 29, 46].flatMap((x) => [[x, 8.9], [x, 15.1]])
-  .concat([[-17.2, -4], [-17.2, -18], [31.2, -18], [31.2, -4], [38, -24.5], [4, -1.5], [-2, -14]])
-  .concat([[-9, -37.5], [7, -37.5], [23, -37.5], [-25, 37], [-5, 37], [5, 37], [25, 37], [50, 9], [-46, 9]])
+export const LAMPS = [-52, -38, -29, -19, -9, 6, 16, 29, 46].flatMap((x) => [[x * SPREAD, 10.3], [x * SPREAD, 17.3]])
+  .concat([[-19.7, -4.6], [-19.7, -20.7], [37.2, -19.65], [37.2, -5.65], [44, -26.15], [4, -1.5], [-2, -14]])
+  .concat([[-9, -37.5], [7, -37.5], [23, -37.5], [-28.75, 42.3], [-5.75, 42.3], [5.75, 42.3], [28.75, 42.3], [57.5, 10.3], [-52.9, 10.3]])
 
 const BEDROOM_COLLIDERS = [
   ...roomWalls(-25, -15, 20, 28, -22, -18),
@@ -208,8 +215,8 @@ export const COLLIDERS_TOWN = [
     return box(x - hw, x + hw, z - hd, z + hd, 5)
   }),
   // Hamna's House and the Scoops ice cream kiosk (story mission)
-  box(-32, -26, -14, -8, 5),
-  box(21.2, 23.4, -21.8, -18.2, 3),
+  box(-36.35, -30.35, -15.65, -9.65, 5),
+  box(24.5, 26.7, -24.8, -21.2, 3),
   // Park
   ...WATER_COLLIDERS,
   box(-0.26, -0.14, -29.2, -24.8, 0.9), box(2.14, 2.26, -29.2, -24.8, 0.9), // bridge railings
@@ -222,7 +229,7 @@ export const COLLIDERS_TOWN = [
   ...shiftAll(SHOP_COLLIDERS, OFFSETS.shops),
   ...shiftAll(SECRET_COLLIDERS, OFFSETS.secret),
   // NPCs
-  circle(-4, 15.6, 0.45, 2), circle(7, -20, 0.45, 2), circle(-9, 7, 0.4, 2),
+  circle(-4.6, 17.9, 0.45, 2), circle(7, -20, 0.45, 2), circle(-9, 7, 0.4, 2),
   // Scenic corners
   ...SCENIC_BENCHES.map(([x, z]) => circle(x, z, 0.9, 0.8)),
   ...Array.from({ length: 6 }).map((_, i) => { // Rose Garden gazebo pillars
@@ -269,7 +276,7 @@ export const INTERACTABLES_TOWN = [
   { id: 'barista', kind: 'barista', ...at(C, 20, 24.2), r: 1.9, label: 'Order a drink' },
   { id: 'cafeMug', kind: 'egg', ...at(C, 24.4, 23.4), r: 1.2, label: 'A lonely mug' },
   // NPCs
-  { id: 'mayor', kind: 'npc', x: -4, z: 15.6, r: 1.8, label: 'Talk' },
+  { id: 'mayor', kind: 'npc', x: -4.6, z: 17.9, r: 1.8, label: 'Talk' },
   { id: 'gardener', kind: 'npc', x: 7, z: -20, r: 1.8, label: 'Talk' },
   { id: 'kid', kind: 'npc', x: -9, z: 7, r: 1.7, label: 'Talk' },
   // Shops (keepers stand outside their stores)
