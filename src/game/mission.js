@@ -172,16 +172,16 @@ export function missionInteract(id) {
       hamna.facing = faceTo(hamna, player.x, player.z)
       act(hamna, 'wave', 1.4)
       talk(alt([
-        M('Ding-dong! Hamna, are you home?'),
-        H('Maryam! I was literally just thinking about you!'),
-        M("Perfect timing then. Want to come out? Tipu's meeting us at the signpost."),
-        H(`An outing with you AND ${DOG.name}? Say less. Let me grab my shoes!`),
-        H('Okay, ready! Wait... did Tipu say what time?'),
+        M('Heyyy! Finally!'),
+        H("Hey! Come on, let's go!"),
+        M(`Tipu's meeting us at the signpost, and ${DOG.name} is coming too!`),
+        H(`A day out with you AND ${DOG.name}? Best plan ever.`),
+        H('Wait... did Tipu say what time?'),
         M("He said 'right on time'. Which means nothing."),
       ], [
-        M("Ding-dong! It's me again!"),
+        M("Heyyy, it's me again!"),
         H("Another day out? You don't have to ask me twice."),
-        H(`Is Tipu coming too? Should I pack snacks for the waiting part?`),
+        H('Is Tipu coming too? Should I bring snacks for the waiting part?'),
         M('Pack a chair. Maybe a book.'),
       ]), () => {
         mission.lock = false
@@ -302,8 +302,8 @@ export function chooseFlavour(id) {
   go('eating')
   mission.lock = true
   talk([
-    H(`${hamnaF.name} for me! ${hamnaF.emoji} Classic Hamna choice.`),
-    T(`${tipuF.name}, obviously. ${tipuF.emoji} Double scoop. I earned it.`),
+    H(`${hamnaF.name} for me! ${hamnaF.emoji} My favourite.`),
+    T(`${tipuF.name}, obviously. ${tipuF.emoji} Double scoop. Racing is hungry work.`),
     M(`${mine.name} ${mine.emoji}... and a pup cup for ${DOG.name}!`),
   ], () => {
     dogCommand('feed')
@@ -400,7 +400,7 @@ export function missionTick(dt) {
         hamna.gap = 2.2; tipu.gap = 2.6
         go('flowers')
         s.notify(MISSION_TITLE, `${DOG.name} hopped into the basket! Collect 5 flowers along the ride.`, '🧺')
-        talk([H(`Look at ${DOG.name}'s ears flapping in the wind!`)])
+        talk([H(`Aww, look at ${DOG.name} in his little basket!`)])
       }
       break
     case 'flowers': {
@@ -428,7 +428,7 @@ export function missionTick(dt) {
         place(hamna, MEADOW.x - 1.4, MEADOW.z - 1.6, 0.6); act(hamna, 'sit', 999)
         place(tipu, MEADOW.x + 1.2, MEADOW.z - 1.8, -0.5)
         mission.fetchSeen = false
-        talk([T(`Break time! Stretch those little legs, ${DOG.name}.`), H('Go on, play with him. We\'ll guard the bikes.')], () => {
+        talk([T(`Here we are! Stretch those little legs, ${DOG.name}.`), H('Go on, play with him. We\'ll guard the bikes.')], () => {
           dogCommand('chase') // straight off after the butterflies
           s.notify(DOG.name, 'Spotted a butterfly! Then throw the ball for a game of fetch.', '🦋')
         })
