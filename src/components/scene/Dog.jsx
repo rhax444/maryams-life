@@ -820,7 +820,7 @@ export default function Dog() {
             <mesh><sphereGeometry args={[0.034, 12, 10]} /><Std color={GOLD} metal={0.7} rough={0.25} emissive="#ffb300" ei={0.15} /></mesh>
             <mesh position={[0, -0.012, 0.028]}><boxGeometry args={[0.03, 0.006, 0.01]} /><meshBasicMaterial color="#9a7a20" /></mesh>
           </group>
-          <mesh ref={leashClip} position={[0, 0.41, 0.06]} visible={false}><torusGeometry args={[0.025, 0.008, 6, 12]} /><Std color={GOLD} metal={0.6} /></mesh>
+          <mesh ref={leashClip} userData={{ dynamic: true }} position={[0, 0.41, 0.06]} visible={false}><torusGeometry args={[0.025, 0.008, 6, 12]} /><Std color={GOLD} metal={0.6} /></mesh>
           {/* head */}
           <group ref={head} position={[0, 0.53, 0.24]}>
             <mesh castShadow><sphereGeometry args={[0.19, 24, 18]} /><Std color={FUR} /></mesh>
@@ -834,7 +834,7 @@ export default function Dog() {
             <mesh position={[0, -0.02, 0.235]} scale={[1.25, 0.9, 0.9]}><sphereGeometry args={[0.03, 12, 10]} /><Std color="#3b2a3f" rough={0.25} /></mesh>
             <mesh position={[0.008, -0.01, 0.258]}><sphereGeometry args={[0.008, 6, 5]} /><meshBasicMaterial color="#ffffff" /></mesh>
             <mesh position={[0, -0.075, 0.222]} rotation={[0.3, 0, Math.PI]}><torusGeometry args={[0.022, 0.006, 6, 12, Math.PI]} /><meshBasicMaterial color="#7a4a5c" /></mesh>
-            <mesh ref={tongue} position={[0, -0.1, 0.21]} rotation={[0.5, 0, 0]} scale={[1, 0.4, 1.3]} visible={false}><sphereGeometry args={[0.03, 10, 8]} /><Std color="#ff8fb1" /></mesh>
+            <mesh ref={tongue} userData={{ dynamic: true }} position={[0, -0.1, 0.21]} rotation={[0.5, 0, 0]} scale={[1, 0.4, 1.3]} visible={false}><sphereGeometry args={[0.03, 10, 8]} /><Std color="#ff8fb1" /></mesh>
             {/* big shiny eyes */}
             <group ref={eyes} position={[0, 0.03, 0.15]}>
               {[-1, 1].map((sx) => (
@@ -897,13 +897,13 @@ export default function Dog() {
         {[-1, 1].flatMap((e) => [-1, 1].map((s2) => <mesh key={`${e}${s2}`} position={[e * 0.09, s2 * 0.025, 0]}><sphereGeometry args={[0.032, 8, 6]} /><Std color="#e8b07a" /></mesh>))}
         <mesh position={[0, 0.02, 0.02]}><sphereGeometry args={[0.018, 6, 5]} /><Std color="#ff9cc2" /></mesh>
       </group>
-      <mesh ref={rope} visible={false}>
+      <mesh ref={rope} userData={{ dynamic: true }} visible={false}>
         <cylinderGeometry args={[0.025, 0.025, 1, 8]} />
         <Std color="#c8b6f2" />
       </mesh>
-      <mesh ref={ropeEnd} visible={false}><sphereGeometry args={[0.05, 10, 8]} /><Std color="#ff9cc2" /></mesh>
-      <mesh ref={leashA} visible={false}><cylinderGeometry args={[0.014, 0.014, 1, 6]} /><Std color="#c8b6f2" /></mesh>
-      <mesh ref={leashB} visible={false}><cylinderGeometry args={[0.014, 0.014, 1, 6]} /><Std color="#c8b6f2" /></mesh>
+      <mesh ref={ropeEnd} userData={{ dynamic: true }} visible={false}><sphereGeometry args={[0.05, 10, 8]} /><Std color="#ff9cc2" /></mesh>
+      <mesh ref={leashA} userData={{ dynamic: true }} visible={false}><cylinderGeometry args={[0.014, 0.014, 1, 6]} /><Std color="#c8b6f2" /></mesh>
+      <mesh ref={leashB} userData={{ dynamic: true }} visible={false}><cylinderGeometry args={[0.014, 0.014, 1, 6]} /><Std color="#c8b6f2" /></mesh>
       {/* the butterfly Biscuit likes to chase */}
       <group ref={butterfly} visible={false} scale={1.1}>
         {[1, -1].map((sx) => (

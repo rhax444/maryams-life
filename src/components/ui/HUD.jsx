@@ -72,10 +72,13 @@ function Minimap({ size = 168 }) {
   const arrow = useRef()
   const dogDot = useRef()
   useEffect(() => {
-    let raf
+    let raf, lastArrow = '', lastDog = ''
     const loop = () => {
-      if (arrow.current) arrow.current.setAttribute('transform', `translate(${mx(player.x)} ${mx(player.z)}) rotate(${180 - (player.facing * 180) / Math.PI})`)
-      if (dogDot.current) { dogDot.current.setAttribute('cx', mx(dog.x)); dogDot.current.setAttribute('cy', mx(dog.z)) }
+      // only touch the SVG when a marker actually moved (saves a style/paint pass every frame)
+      const a = `translate(${mx(player.x).toFixed(1)} ${mx(player.z).toFixed(1)}) rotate(${(180 - (player.facing * 180) / Math.PI).toFixed(1)})`
+      if (arrow.current && a !== lastArrow) { arrow.current.setAttribute('transform', a); lastArrow = a }
+      const dx = mx(dog.x).toFixed(1), dz = mx(dog.z).toFixed(1)
+      if (dogDot.current && dx + dz !== lastDog) { dogDot.current.setAttribute('cx', dx); dogDot.current.setAttribute('cy', dz); lastDog = dx + dz }
       raf = requestAnimationFrame(loop)
     }
     loop()

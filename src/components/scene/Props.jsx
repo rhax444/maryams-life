@@ -1,4 +1,4 @@
-import { useMemo, useRef, useEffect } from 'react'
+import { useMemo, useRef, useEffect, useLayoutEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 
@@ -74,69 +74,80 @@ export function Sign({ position, rotation = [0, 0, 0], text, sub, width = 2.2, h
 }
 
 // ---------- Trees ----------
-function TreeModel({ type, color }) {
-  const trunk = (
-    <mesh castShadow position={[0, 0.8, 0]}>
-      <cylinderGeometry args={[0.16, 0.24, 1.6, 7]} />
-      <Mat color="#a7795a" flat />
-    </mesh>
-  )
-  if (type === 'pine')
-    return (
-      <>
-        {trunk}
-        <group name="foliage">
-          {[0, 1, 2].map((i) => (
-            <mesh key={i} castShadow position={[0, 1.6 + i * 0.85, 0]}>
-              <coneGeometry args={[1.4 - i * 0.35, 1.5, 7]} />
-              <Mat color={color} flat rough={0.9} />
-            </mesh>
-          ))}
-        </group>
-      </>
-    )
-  return (
-    <>
-      {trunk}
-      <group name="foliage">
-        <mesh castShadow position={[0, 2.4, 0]}>
-          <icosahedronGeometry args={[1.25, 1]} />
-          <Mat color={color} flat rough={0.9} />
-        </mesh>
-        <mesh castShadow position={[0.7, 2.0, 0.3]}>
-          <icosahedronGeometry args={[0.8, 1]} />
-          <Mat color={color} flat rough={0.9} />
-        </mesh>
-        <mesh castShadow position={[-0.6, 2.1, -0.35]}>
-          <icosahedronGeometry args={[0.85, 1]} />
-          <Mat color={color} flat rough={0.9} />
-        </mesh>
-        {type === 'cherry' &&
-          [[0.5, 3.1, 0.6], [-0.7, 2.7, 0.6], [0.2, 2.2, 1.1], [0.9, 2.6, -0.4]].map((p, i) => (
-            <mesh key={i} position={p}>
-              <sphereGeometry args={[0.12, 6, 5]} />
-              <Mat color="#ffffff" />
-            </mesh>
-          ))}
-      </group>
-    </>
-  )
+// Every tree is built from the same few parts (trunk, cones, leaf balls, blossoms), so each
+// part is one instanced mesh for the whole list: same shapes, colours and sway as separate
+// meshes, but a handful of draw calls instead of hundreds.
+let TREE_KIT = null
+function treeKit() {
+  if (TREE_KIT) return TREE_KIT
+  const mat = (o) => new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0, emissive: new THREE.Color('#000000'), emissiveIntensity: 0, ...o })
+  const at = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z)
+  // leaves are white and tinted per tree with instance colours (same result as a coloured material)
+  const leaves = mat({ color: new THREE.Color('#ffffff'), roughness: 0.9, flatShading: true })
+  TREE_KIT = {
+    trunk: { geo: new THREE.CylinderGeometry(0.16, 0.24, 1.6, 7), mat: mat({ color: new THREE.Color('#a7795a'), flatShading: true }), locals: [at(0, 0.8, 0)], cast: true },
+    cone0: { geo: new THREE.ConeGeometry(1.4, 1.5, 7), mat: leaves, locals: [at(0, 1.6, 0)], cast: true, tint: true },
+    cone1: { geo: new THREE.ConeGeometry(1.05, 1.5, 7), mat: leaves, locals: [at(0, 2.45, 0)], cast: true, tint: true },
+    cone2: { geo: new THREE.ConeGeometry(0.7, 1.5, 7), mat: leaves, locals: [at(0, 3.3, 0)], cast: true, tint: true },
+    ico0: { geo: new THREE.IcosahedronGeometry(1.25, 1), mat: leaves, locals: [at(0, 2.4, 0)], cast: true, tint: true },
+    ico1: { geo: new THREE.IcosahedronGeometry(0.8, 1), mat: leaves, locals: [at(0.7, 2.0, 0.3)], cast: true, tint: true },
+    ico2: { geo: new THREE.IcosahedronGeometry(0.85, 1), mat: leaves, locals: [at(-0.6, 2.1, -0.35)], cast: true, tint: true },
+    bloom: {
+      geo: new THREE.SphereGeometry(0.12, 6, 5), mat: mat({ color: new THREE.Color('#ffffff') }), cast: false,
+      locals: [[0.5, 3.1, 0.6], [-0.7, 2.7, 0.6], [0.2, 2.2, 1.1], [0.9, 2.6, -0.4]].map((p) => at(...p)),
+    },
+  }
+  return TREE_KIT
 }
 
+const _tm = new THREE.Matrix4(), _tq = new THREE.Quaternion(), _te = new THREE.Euler(), _tp = new THREE.Vector3(), _ts = new THREE.Vector3(), _tc = new THREE.Color()
+
 export function Trees({ list }) {
-  const refs = useRef([])
+  const kit = treeKit()
+  const plan = useMemo(() => {
+    const parts = {}
+    list.forEach(([, , type, color], i) => {
+      const keys = type === 'pine' ? ['trunk', 'cone0', 'cone1', 'cone2'] : ['trunk', 'ico0', 'ico1', 'ico2', ...(type === 'cherry' ? ['bloom'] : [])]
+      keys.forEach((k) => kit[k].locals.forEach((loc) => (parts[k] ||= []).push({ i, loc, color })))
+    })
+    return { parts, frames: list.map(() => new THREE.Matrix4()) }
+  }, [list, kit])
+  const refs = useRef({})
+
+  useLayoutEffect(() => {
+    for (const k in plan.parts) {
+      const im = refs.current[k]
+      if (!im || !kit[k].tint) continue
+      plan.parts[k].forEach((p, j) => im.setColorAt(j, _tc.set(p.color)))
+      im.instanceColor.needsUpdate = true
+    }
+  }, [plan, kit])
+
   useFrame(({ clock }) => {
     const t = clock.elapsedTime
-    refs.current.forEach((g, i) => {
-      if (!g) return
-      g.rotation.z = Math.sin(t * 0.9 + i * 1.7) * 0.025
-      g.rotation.x = Math.cos(t * 0.7 + i) * 0.02
+    // same gentle sway as before, applied to each tree's frame
+    list.forEach(([x, z, , , s = 1], i) => {
+      _te.set(Math.cos(t * 0.7 + i) * 0.02, i * 1.3, Math.sin(t * 0.9 + i * 1.7) * 0.025)
+      plan.frames[i].compose(_tp.set(x, 0, z), _tq.setFromEuler(_te), _ts.setScalar(s))
     })
+    for (const k in plan.parts) {
+      const im = refs.current[k]
+      if (!im) continue
+      const arr = plan.parts[k]
+      for (let j = 0; j < arr.length; j++) im.setMatrixAt(j, _tm.multiplyMatrices(plan.frames[arr[j].i], arr[j].loc))
+      im.instanceMatrix.needsUpdate = true
+    }
   })
-  return list.map(([x, z, type, color, s = 1], i) => (
-    <group key={i} position={[x, 0, z]} scale={s} rotation={[0, i * 1.3, 0]} ref={(el) => (refs.current[i] = el)}>
-      <TreeModel type={type} color={color} />
-    </group>
+
+  return Object.entries(plan.parts).map(([k, arr]) => (
+    <instancedMesh
+      key={k + arr.length}
+      ref={(el) => (refs.current[k] = el)}
+      args={[kit[k].geo, kit[k].mat, arr.length]}
+      castShadow={kit[k].cast}
+      frustumCulled={false}
+      dispose={null}
+    />
   ))
 }
 

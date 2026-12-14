@@ -45,7 +45,7 @@ export default function NPC({ id, position, rotation = 0, look, extras, scale = 
 
   return (
     <group position={position}>
-      <group ref={group} rotation={[0, rotation, 0]} scale={scale}>
+      <group ref={group} rotation={[0, rotation, 0]} scale={scale} userData={{ moves: true }}>
         <Character look={fullLook} anim={anim} extras={extras} />
       </group>
       {!talked && <TalkBubble y={bubbleY * scale + 0.1} />}

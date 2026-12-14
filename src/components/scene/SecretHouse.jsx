@@ -15,7 +15,7 @@ function GateLeaf({ hingeZ, dir, open }) {
     ref.current.rotation.y = THREE.MathUtils.lerp(ref.current.rotation.y, target, Math.min(1, dt * 1.6))
   })
   return (
-    <group ref={ref} position={[-18, 0, hingeZ]}>
+    <group ref={ref} position={[-18, 0, hingeZ]} userData={{ moves: true }}>
       <group position={[0, 0, dir * 0.5]}>
         <mesh castShadow position={[0, 1.55, 0]}><boxGeometry args={[0.1, 0.1, 1]} /><Mat {...GOLD} /></mesh>
         <mesh castShadow position={[0, 0.2, 0]}><boxGeometry args={[0.1, 0.1, 1]} /><Mat {...GOLD} /></mesh>
@@ -42,7 +42,7 @@ function Padlock({ keys, unlocked }) {
     }
   })
   return (
-    <group ref={ref} position={[-17.8, 1.0, -26]}>
+    <group ref={ref} position={[-17.8, 1.0, -26]} userData={{ moves: true }}>
       <mesh castShadow><boxGeometry args={[0.2, 0.5, 0.55]} /><Mat {...GOLD} /></mesh>
       <mesh position={[0, 0.33, 0]} rotation={[0, Math.PI / 2, 0]}><torusGeometry args={[0.17, 0.045, 8, 16, Math.PI]} /><Mat color="#d8d8e0" metal={0.8} rough={0.2} /></mesh>
       {[0, 1, 2].map((i) => (
@@ -65,7 +65,7 @@ function GlowPath({ unlocked }) {
     })
   })
   return (
-    <group ref={ref}>
+    <group ref={ref} userData={{ dynamic: true }}>
       {Array.from({ length: 8 }).map((_, i) => (
         <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[-18.9 - i * 0.82, 0.04, -26 + Math.sin(i * 0.9) * 0.15]}>
           <circleGeometry args={[0.34, 6]} />
@@ -83,7 +83,7 @@ function Door({ open }) {
   })
   return (
     <group position={[-24.95, 0, -25.4]}>
-      <group ref={ref}>
+      <group ref={ref} userData={{ moves: true }}>
         <mesh castShadow position={[0.04, 1.1, -0.6]}>
           <boxGeometry args={[0.1, 2.2, 1.2]} />
           <Mat color="#f07aa8" />
