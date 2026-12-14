@@ -65,7 +65,7 @@ export default function CameraRig() {
     // --- intro orbit ---
     if (s.phase === 'intro') {
       const a = t * 0.07
-      camera.position.set(Math.sin(a) * 58, 34 + Math.sin(t * 0.2) * 3, Math.cos(a) * 58)
+      camera.position.set(Math.sin(a) * 78, 44 + Math.sin(t * 0.2) * 3, Math.cos(a) * 78)
       lookCur.current.set(0, 0, -2)
       camera.lookAt(lookCur.current)
       enter.current = null

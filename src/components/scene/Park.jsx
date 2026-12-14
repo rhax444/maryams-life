@@ -6,20 +6,20 @@ import NPC, { NPC_LOOKS } from './NPC'
 import { BENCHES } from '../../game/layout'
 import { LOCATIONS } from '../../config/gameConfig'
 
-function Water({ radius, position, color = '#8fd3f4', shape = 'circle', size }) {
+export function Water({ radius, position, color = '#8fd3f4', shape = 'circle', size, scale }) {
   const ref = useRef()
   useFrame(({ clock }) => {
     if (ref.current) ref.current.material.emissiveIntensity = 0.18 + Math.sin(clock.elapsedTime * 1.5) * 0.06
   })
   return (
-    <mesh ref={ref} rotation={[-Math.PI / 2, 0, 0]} position={position} receiveShadow>
+    <mesh ref={ref} rotation={[-Math.PI / 2, 0, 0]} position={position} scale={scale} receiveShadow>
       {shape === 'circle' ? <circleGeometry args={[radius, 40]} /> : <planeGeometry args={size} />}
       <meshStandardMaterial color={color} emissive="#c9f1ff" emissiveIntensity={0.2} roughness={0.15} metalness={0.1} transparent opacity={0.92} />
     </mesh>
   )
 }
 
-function Ripples({ position, count = 3, max = 2 }) {
+export function Ripples({ position, count = 3, max = 2 }) {
   const ref = useRef()
   useFrame(({ clock }) => {
     if (!ref.current) return

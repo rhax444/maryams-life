@@ -7,8 +7,9 @@ import { input, moveVector } from '../../game/input'
 import { resolveCollisions } from '../../game/collision'
 import {
   COLLIDERS_TOWN, COLLIDERS_SECRET, INTERACTABLES_TOWN, INTERACTABLES_SECRET,
-  HEART_SPOTS, KEY_SPOTS, BOUNDS, regionAt, groundHeight,
+  HEART_SPOTS, KEY_SPOTS, BOUNDS, WALK_R, regionAt, groundHeight,
 } from '../../game/layout'
+import { dog, DOG_BUSY } from '../../game/dogState'
 import { CAFE } from '../../config/gameConfig'
 import { audio } from '../../audio/sound'
 
@@ -39,8 +40,15 @@ export default function Player() {
 
     // --- movement ---
     let tx = 0, tz = 0
-    if (!busy) {
-      const mv = moveVector()
+    const mv = moveVector()
+    const wantsMove = Math.hypot(mv.x, mv.y) > 0.15
+    // "Sit Together": any movement input makes Maryam (and Biscuit) get up
+    if (player.action === 'sit' && player.actionT > 0 && wantsMove && !busy) {
+      player.actionT = 0
+      if (dog.mode === 'cuddle') { dog.mode = 'follow'; dog.phase = ''; dog.modeT = 0 }
+    }
+    const sitting = player.action === 'sit' && player.actionT > 0
+    if (!busy && dog.lockT <= 0 && !sitting) {
       const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw)
       const rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw)
       const sp = mv.run ? RUN : WALK
@@ -56,6 +64,8 @@ export default function Player() {
     if (town) {
       pos.x = Math.max(-BOUNDS, Math.min(BOUNDS, pos.x))
       pos.z = Math.max(-BOUNDS, Math.min(BOUNDS, pos.z))
+      const r = Math.hypot(pos.x, pos.z)
+      if (r > WALK_R) { pos.x *= WALK_R / r; pos.z *= WALK_R / r } // stay on the island
     }
     const evx = (pos.x - player.x) / Math.max(dt, 1e-4)
     const evz = (pos.z - player.z) / Math.max(dt, 1e-4)
@@ -65,7 +75,7 @@ export default function Player() {
     if (Math.hypot(tx, tz) > 0.3) player.facing = angleLerp(player.facing, Math.atan2(tx, tz), Math.min(1, dt * 12))
 
     // --- jumping ---
-    if (input.jumpQueued && !busy && player.grounded) {
+    if (input.jumpQueued && !busy && !sitting && dog.lockT <= 0 && player.grounded) {
       player.vy = JUMP
       player.grounded = false
       audio.play('jump')
@@ -107,6 +117,19 @@ export default function Player() {
       if (it.kind === 'gift' && s.giftStage !== 'closed') continue
       const d = Math.hypot(player.x - it.x, player.z - it.z)
       if (d < it.r && d < best) { best = d; nearest = it }
+    }
+    // Biscuit: reachable when close; places and people win unless Maryam is facing the puppy
+    if (dog.scene === s.scene && !DOG_BUSY.includes(dog.mode) && dog.lockT <= 0) {
+      const dd = Math.hypot(player.x - dog.x, player.z - dog.z)
+      if (dd < 1.9) {
+        const toDog = Math.atan2(dog.x - player.x, dog.z - player.z)
+        let diff = Math.abs(((toDog - player.facing + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI)
+        const facingDog = diff < 0.7
+        if (!nearest || (facingDog && dd < best + 0.4)) {
+          best = dd
+          nearest = { id: 'dog', kind: 'dog', x: dog.x, z: dog.z }
+        }
+      }
     }
     if (!s.paused) s.setNearby(nearest ? nearest.id : null)
 

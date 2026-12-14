@@ -106,6 +106,17 @@ const recipes = {
   reward: () => render(2.6, (b) => {
     ;[[0, 4, 7], [5, 9, 12], [7, 11, 14], [12, 16, 19]].forEach((ch, i) => ch.forEach((s) => tone(b, i * 0.32, i === 3 ? 1.6 : 0.4, N(s), { type: 'tri', vol: 0.14, vibrato: i === 3 ? 3 : 0 })))
   }),
+  // puppy sounds
+  woof: () => render(0.32, (b) => {
+    tone(b, 0, 0.1, 700, { type: 'saw', vol: 0.16, slide: -260 })
+    tone(b, 0.0, 0.1, 350, { type: 'tri', vol: 0.22, slide: -120 })
+    noise(b, 0, 0.08, { vol: 0.12, cutoffStart: 0.5, cutoffEnd: 0.1 })
+    tone(b, 0.14, 0.12, 760, { type: 'saw', vol: 0.14, slide: -300 })
+    tone(b, 0.14, 0.12, 380, { type: 'tri', vol: 0.2, slide: -140 })
+  }),
+  bell: () => render(0.6, (b) => { tone(b, 0, 0.5, N(40), { vol: 0.12, harmonics: BELL }); tone(b, 0.06, 0.45, N(43), { vol: 0.1, harmonics: BELL }) }),
+  crunch: () => render(0.5, (b) => { for (let i = 0; i < 4; i++) noise(b, i * 0.11, 0.07, { vol: 0.3, cutoffStart: 0.7, cutoffEnd: 0.2 }) }),
+  squeak: () => render(0.22, (b) => tone(b, 0, 0.2, 1200, { vol: 0.2, slide: 600, vibrato: 60 })),
   start: () => render(1.2, (b) => {
     ;[0, 7, 12, 16, 19, 24].forEach((s, i) => tone(b, i * 0.06, 0.7, N(s + 12), { vol: 0.18, harmonics: BELL }))
   }),

@@ -141,6 +141,32 @@ export const QUESTS = {
 }
 
 // Achievement badges
+// Maryam's puppy companion (new). Everything the dog "says" lives here.
+export const DOG = {
+  name: 'Biscuit',
+  emoji: '🐶',
+  menuTitle: 'Biscuit',
+  menuSub: 'A fluffy little ball of joy who goes everywhere with you.',
+  actions: [
+    { id: 'pet', label: 'Pet', emoji: '🤲', desc: 'Head pats. Many head pats.' },
+    { id: 'feed', label: 'Feed', emoji: '🍪', desc: 'Share a cute little treat.' },
+    { id: 'fetch', label: 'Fetch', emoji: '🎾', desc: 'Throw the ball and watch Biscuit zoom.' },
+    { id: 'tug', label: 'Play', emoji: '🪢', desc: 'A tiny tug-of-war with the rope toy.' },
+    { id: 'cuddle', label: 'Sit Together', emoji: '💞', desc: 'Sit on the grass and cuddle. Walk to get up.' },
+    { id: 'walk', label: 'Walk Together', emoji: '🦮', desc: 'Clip on the pastel leash and explore.' },
+  ],
+  treats: ['strawberry biscuit', 'peanut-butter bone', 'tiny pupcake', 'carrot cookie', 'heart-shaped chew'],
+  notes: {
+    pet: ['Biscuit is officially the happiest puppy in town', 'Tail speed: maximum', 'Biscuit leans into the head pats'],
+    fetch: ['Good catch, Biscuit!', 'Biscuit brought it back (slightly slobbery)', 'Zoomies achieved'],
+    tug: ['Biscuit won the tug-of-war (you totally let Biscuit win)', 'Grr-grr! Very fierce. Very fluffy.'],
+    cuddle: 'Biscuit snuggles up beside you 💞',
+    walkOn: 'Leash on. Biscuit is ready for an adventure!',
+    walkOff: 'Leash off. Biscuit will still follow you everywhere.',
+    flower: 'Biscuit found you a little flower 🌼',
+  },
+}
+
 export const ACHIEVEMENTS = {
   firstSteps: { name: 'First Steps', desc: 'Started your little life.', emoji: '👣' },
   explorer: { name: 'Town Explorer', desc: 'Discovered all five locations.', emoji: '🗺️' },

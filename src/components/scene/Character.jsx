@@ -367,6 +367,15 @@ export default function Character({ look, anim, extras = {}, drinkColor = null }
     if (act === 'cheer') { alz = 2.6 + Math.sin(t * 16) * 0.2; arz = -2.6 - Math.sin(t * 16) * 0.2; alx = arx = 0 }
     if (act === 'drink' || (drinkColor && !moving && !act)) { arx = act === 'drink' ? -2.1 : -0.9; arz = act === 'drink' ? -0.3 : -0.2 }
     else if (drinkColor && moving) { arx = -0.8 + sw * 0.2 }
+    // puppy activities
+    let lowered = 0, lean = moving ? Math.min(spd / 30, 0.2) : 0
+    if (act === 'pet' || act === 'feed') {
+      lowered = -0.2; lean = 0.32; lx = -1.0; rx = -0.35; alx = -0.35; alz = 0.2
+      arx = -1.2 + (act === 'pet' ? Math.sin(t * 9) * 0.28 : 0); arz = -0.05
+    }
+    if (act === 'throw') { arx = a.actionT > 0.38 ? 2.6 : -2.3; arz = -0.25; lx = -0.3; rx = 0.35 }
+    if (act === 'tug') { alx = arx = -1.35 + Math.sin(t * 7) * 0.1; alz = 0.15; arz = -0.15; lean = -0.2; lx = -0.45; rx = 0.35 }
+    if (act === 'sit') { lowered = -0.38; lean = -0.08; lx = rx = -1.45; alx = -0.75; arx = -0.55; alz = 0.35; arz = -0.25 }
     lerp(legL, 'x', lx); lerp(legR, 'x', rx)
     lerp(armL, 'x', alx); lerp(armR, 'x', arx)
     lerp(armL, 'z', alz); lerp(armR, 'z', arz)
@@ -374,9 +383,13 @@ export default function Character({ look, anim, extras = {}, drinkColor = null }
     if (root.current) {
       const bob = moving ? Math.abs(Math.sin(ph)) * 0.07 * Math.min(amp * 1.6, 1) : 0
       const hop = act === 'cheer' ? Math.abs(Math.sin(t * 9)) * 0.12 : 0
-      root.current.position.y = bob + hop
+      const sway = act === 'tug' ? Math.sin(t * 7) * 0.03 : 0
+      const targetY = lowered || bob + hop
+      // ease in/out of crouching and sitting; normal walking bob stays exactly as before
+      root.current.position.y = lowered || root.current.position.y < -0.03 ? THREE.MathUtils.lerp(root.current.position.y, targetY, Math.min(1, dt * 8)) : targetY
+      root.current.position.z = sway
       root.current.rotation.z = moving ? Math.sin(ph) * 0.04 : 0
-      root.current.rotation.x = THREE.MathUtils.lerp(root.current.rotation.x, moving ? Math.min(spd / 30, 0.2) : 0, dt * 6)
+      root.current.rotation.x = THREE.MathUtils.lerp(root.current.rotation.x, lean, dt * 6)
     }
     if (torso.current) torso.current.scale.y = 1 + Math.sin(t * 2.2) * 0.015
     if (head.current) {

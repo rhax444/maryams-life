@@ -7,6 +7,7 @@ import { Sky, Lighting } from './Environment'
 import Town from './Town'
 import SecretRoom from './SecretRoom'
 import Player from './Player'
+import Dog from './Dog'
 import CameraRig from './CameraRig'
 
 export default function GameCanvas({ onReady }) {
@@ -41,6 +42,7 @@ export default function GameCanvas({ onReady }) {
       <Lighting interior={secret} />
       <Suspense fallback={null}>{secret ? <SecretRoom /> : <Town />}</Suspense>
       <Player />
+      <Dog />
       <CameraRig />
     </Canvas>
   )

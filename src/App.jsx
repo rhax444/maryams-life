@@ -6,6 +6,7 @@ import HUD from './components/ui/HUD'
 import { DialogBox, RevealModal } from './components/ui/Dialog'
 import { CafeMenu, ShopPanel, PauseMenu } from './components/ui/Panels'
 import MobileControls from './components/ui/MobileControls'
+import DogPanel from './components/ui/DogPanel'
 import Finale from './components/ui/Finale'
 import { useGame } from './store/useGame'
 import { attachKeyboard } from './game/input'
@@ -53,6 +54,7 @@ export default function App() {
       <CafeMenu />
       <ShopPanel />
       <PauseMenu />
+      <DogPanel />
       <Finale />
       {isTouch && phase === 'playing' && !modalOpen && <MobileControls />}
 

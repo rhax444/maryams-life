@@ -3,8 +3,10 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Music, Music2, Volume2, VolumeX, Pause, Map as MapIcon, ChevronDown, CheckCircle2, Circle, Heart, KeyRound, MapPin } from 'lucide-react'
 import { useGame, getQuests } from '../../store/useGame'
 import { FRIEND_NAME, LOCATIONS, MISC } from '../../config/gameConfig'
-import { MAP_MARKERS, ROADS, INTERACTABLES_TOWN, INTERACTABLES_SECRET } from '../../game/layout'
+import { MAP_MARKERS, ROADS, INTERACTABLES_TOWN, INTERACTABLES_SECRET, LAKE, SCENIC } from '../../game/layout'
 import { player } from '../../game/playerState'
+import { dog } from '../../game/dogState'
+import { DOG } from '../../config/gameConfig'
 
 // Re-render on resize / rotation so phone layouts adapt immediately
 function useScreen() {
@@ -61,17 +63,19 @@ function QuestTracker() {
   )
 }
 
-const WORLD = 84
-function Minimap({ size = 150 }) {
+const WORLD = 128
+function Minimap({ size = 168 }) {
   const MAP = size
   const mx = (x) => ((x + WORLD / 2) / WORLD) * MAP
   const discovered = useGame((s) => s.discovered)
   const unlocked = useGame((s) => s.unlocked)
   const arrow = useRef()
+  const dogDot = useRef()
   useEffect(() => {
     let raf
     const loop = () => {
       if (arrow.current) arrow.current.setAttribute('transform', `translate(${mx(player.x)} ${mx(player.z)}) rotate(${180 - (player.facing * 180) / Math.PI})`)
+      if (dogDot.current) { dogDot.current.setAttribute('cx', mx(dog.x)); dogDot.current.setAttribute('cy', mx(dog.z)) }
       raf = requestAnimationFrame(loop)
     }
     loop()
@@ -87,6 +91,9 @@ function Minimap({ size = 150 }) {
         <circle cx={mx(1)} cy={mx(-8)} r={4} fill="#9fd8ff" />
         <circle cx={mx(-6)} cy={mx(-18)} r={6.5} fill="#9fd8ff" />
         <rect x={mx(-12.5)} y={mx(-28.2)} width={(27 / WORLD) * MAP} height={(2.5 / WORLD) * MAP} fill="#9fd8ff" />
+        <ellipse cx={mx(LAKE.x)} cy={mx(LAKE.z)} rx={(LAKE.rx / WORLD) * MAP} ry={(LAKE.rz / WORLD) * MAP} fill="#9fd8ff" />
+        {Object.values(SCENIC).map((p) => <circle key={p.name} cx={mx(p.x)} cy={mx(p.z)} r={(p.r / WORLD) * MAP} fill="#f3dcc1" />)}
+        <circle ref={dogDot} r={2.6} fill="#e8b07a" stroke="#fff" strokeWidth={1} />
         {MAP_MARKERS.map((m) => {
           const known = discovered[m.id]
           const emoji = m.id === 'secret' ? (unlocked ? '🔓' : '🔒') : LOCATIONS[m.id].emoji
@@ -111,7 +118,9 @@ function InteractPrompt() {
   const blocked = useGame((s) => !!s.dialog || !!s.panel || !!s.reveal || s.paused || s.phase !== 'playing')
   const isTouch = useGame((s) => s.isTouch)
   const unlocked = useGame((s) => s.unlocked)
-  const it = nearby ? [...INTERACTABLES_TOWN, ...INTERACTABLES_SECRET].find((i) => i.id === nearby) : null
+  const it = nearby === 'dog'
+    ? { id: 'dog', label: `Play with ${DOG.name}` }
+    : nearby ? [...INTERACTABLES_TOWN, ...INTERACTABLES_SECRET].find((i) => i.id === nearby) : null
   const label = it?.id === 'gate' && unlocked ? 'Open gate' : it?.label
   const show = it && !blocked
   return (

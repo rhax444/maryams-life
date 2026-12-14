@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { Sparkles } from '@react-three/drei'
 import * as THREE from 'three'
 import { Mat, Trees } from './Props'
-import { ROADS, isFree, rng } from '../../game/layout'
+import { ROADS, ISLAND_R, OFFSETS, isFree, onRoad, rng } from '../../game/layout'
 import { player } from '../../game/playerState'
 import { useGame } from '../../store/useGame'
 
@@ -37,7 +37,7 @@ export function Lighting({ interior = false }) {
     sun.current.target.updateMatrixWorld()
   })
   const intro = useGame((s) => s.phase === 'intro')
-  const ext = intro ? 50 : 26
+  const ext = intro ? 72 : 26
   return (
     <>
       <hemisphereLight args={[interior ? '#ffd9f0' : '#d6ecff', interior ? '#6a4b7a' : '#ffd6e4', interior ? 0.6 : 1.0]} />
@@ -80,34 +80,35 @@ export function Ground() {
     }
     const t = new THREE.CanvasTexture(c)
     t.wrapS = t.wrapT = THREE.RepeatWrapping
-    t.repeat.set(18, 18)
+    t.repeat.set(24, 24)
     t.colorSpace = THREE.SRGBColorSpace
     return t
   }, [])
+  const R = ISLAND_R, base = R * 0.68
   return (
     <group>
       <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[50, 64]} />
+        <circleGeometry args={[R, 96]} />
         <meshStandardMaterial map={grassTex} roughness={1} />
       </mesh>
       {/* island rim + soil */}
       <mesh position={[0, -0.6, 0]}>
-        <cylinderGeometry args={[50, 50, 1.2, 64, 1, true]} />
+        <cylinderGeometry args={[R, R, 1.2, 96, 1, true]} />
         <Mat color="#a7dc8e" side={THREE.DoubleSide} />
       </mesh>
       <mesh position={[0, -4.6, 0]}>
-        <cylinderGeometry args={[50, 34, 6.8, 64, 1, true]} />
+        <cylinderGeometry args={[R, base, 6.8, 96, 1, true]} />
         <Mat color="#d7a98a" flat side={THREE.DoubleSide} />
       </mesh>
-      <mesh position={[0, -10.5, 0]}>
-        <coneGeometry args={[34, 14, 32]} />
+      <mesh position={[0, -12, 0]}>
+        <coneGeometry args={[base, 17, 40]} />
         <Mat color="#c48f74" flat />
       </mesh>
       {/* cloud skirt below the island */}
-      {Array.from({ length: 16 }).map((_, i) => {
-        const a = (i / 16) * Math.PI * 2
+      {Array.from({ length: 20 }).map((_, i) => {
+        const a = (i / 20) * Math.PI * 2
         return (
-          <mesh key={i} position={[Math.cos(a) * 46, -7 + (i % 3), Math.sin(a) * 46]} scale={[1.6, 0.8, 1.6]}>
+          <mesh key={i} position={[Math.cos(a) * (R - 4), -7 + (i % 3), Math.sin(a) * (R - 4)]} scale={[1.8, 0.8, 1.8]}>
             <sphereGeometry args={[5, 12, 10]} />
             <meshStandardMaterial color="#ffffff" roughness={1} transparent opacity={0.92} />
           </mesh>
@@ -137,7 +138,7 @@ export function Roads() {
       ))}
       {/* stepping stones on the street */}
       {Array.from({ length: 14 }).map((_, i) => (
-        <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[26.5 + ((i % 2) - 0.5) * 2.2, 0.04, -24 + i * 2.6]}>
+        <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[26.5 + OFFSETS.shops[0] + ((i % 2) - 0.5) * 2.2, 0.04, -24 + i * 2.6]}>
           <circleGeometry args={[0.35, 12]} />
           <Mat color="#f7c6d9" />
         </mesh>
@@ -156,17 +157,17 @@ export function Flowers({ count = 420 }) {
     let guard = 0
     while (flowers.length < count && guard++ < 20000) {
       // cluster flowers in patches
-      const cx = (r() * 2 - 1) * 40, cz = (r() * 2 - 1) * 40
+      const cx = (r() * 2 - 1) * (ISLAND_R - 8), cz = (r() * 2 - 1) * (ISLAND_R - 8)
       const n = 3 + Math.floor(r() * 6)
       for (let k = 0; k < n; k++) {
         const x = cx + (r() - 0.5) * 2.6, z = cz + (r() - 0.5) * 2.6
-        if (Math.hypot(x, z) < 47 && isFree(x, z, 0.5)) flowers.push([x, z, FLOWER_COLORS[Math.floor(r() * FLOWER_COLORS.length)], 0.7 + r() * 0.6])
+        if (Math.hypot(x, z) < ISLAND_R - 3 && isFree(x, z, 0.5)) flowers.push([x, z, FLOWER_COLORS[Math.floor(r() * FLOWER_COLORS.length)], 0.7 + r() * 0.6])
       }
     }
     guard = 0
     while (grass.length < count * 1.3 && guard++ < 20000) {
-      const x = (r() * 2 - 1) * 47, z = (r() * 2 - 1) * 47
-      if (Math.hypot(x, z) < 48 && isFree(x, z, 0.3)) grass.push([x, z, 0.6 + r() * 0.7, r() * Math.PI])
+      const x = (r() * 2 - 1) * (ISLAND_R - 3), z = (r() * 2 - 1) * (ISLAND_R - 3)
+      if (Math.hypot(x, z) < ISLAND_R - 2 && isFree(x, z, 0.3)) grass.push([x, z, 0.6 + r() * 0.7, r() * Math.PI])
     }
     return { flowers, grass }
   }, [count])
@@ -213,11 +214,14 @@ export function EdgeForest() {
     const r = rng(99)
     const out = []
     const types = [['round', '#9be3c4'], ['pine', '#86cfa6'], ['cherry', '#f6b5cf'], ['lav', '#d3c2f5'], ['round', '#b8e6c9'], ['pine', '#8fd1ab']]
-    for (let i = 0; i < 70; i++) {
-      const a = (i / 70) * Math.PI * 2 + r() * 0.05
-      const rad = 41.5 + r() * 6
+    // a ring just outside the walkable area, kept off the road ends
+    for (let i = 0; i < 96; i++) {
+      const a = (i / 96) * Math.PI * 2 + r() * 0.04
+      const rad = ISLAND_R - 6.5 + r() * 5
       const [t, c] = types[Math.floor(r() * types.length)]
-      out.push([Math.cos(a) * rad, Math.sin(a) * rad, t, c, 0.9 + r() * 0.6])
+      const x = Math.cos(a) * rad, z = Math.sin(a) * rad
+      if (onRoad(x, z, 1)) continue
+      out.push([x, z, t, c, 0.9 + r() * 0.6])
     }
     return out
   }, [])
@@ -331,7 +335,7 @@ export function Pollen({ quality }) {
   if (quality === 'low') return null
   return (
     <>
-      <Sparkles count={90} scale={[80, 8, 80]} position={[0, 4, 0]} size={4} speed={0.3} color="#fff3b0" opacity={0.7} />
+      <Sparkles count={130} scale={[115, 8, 115]} position={[0, 4, 0]} size={4} speed={0.3} color="#fff3b0" opacity={0.7} />
       <Sparkles count={40} scale={[30, 5, 30]} position={[1, 2.5, -10]} size={5} speed={0.4} color="#ffc6dd" opacity={0.8} />
     </>
   )

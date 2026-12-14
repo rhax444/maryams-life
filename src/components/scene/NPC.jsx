@@ -26,10 +26,13 @@ export default function NPC({ id, position, rotation = 0, look, extras, scale = 
   const anim = useMemo(() => ({ speed: 0, grounded: true, action: null, actionT: 0, walkPhase: 0 }), [])
   const talked = useGame((s) => !!s.talked[id])
   const fullLook = useMemo(() => ({ ...BASE, ...look }), [look])
+  const world = useMemo(() => new THREE.Vector3(), [])
 
   useFrame((_, dt) => {
     if (!group.current) return
-    const dx = player.x - position[0], dz = player.z - position[2]
+    // world position (NPCs can live inside moved district groups)
+    group.current.parent.getWorldPosition(world)
+    const dx = player.x - world.x, dz = player.z - world.z
     const d = Math.hypot(dx, dz)
     const target = d < faceRange ? Math.atan2(dx, dz) : rotation
     let diff = ((target - group.current.rotation.y + Math.PI) % (Math.PI * 2)) - Math.PI

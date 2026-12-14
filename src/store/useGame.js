@@ -1,10 +1,11 @@
 import { create } from 'zustand'
 import {
   FRIEND_NAME, BEDROOM_LINES, CAFE, HEARTS, KEYS, SHOPS, NPCS, EASTER_EGGS, SECRET_HOUSE,
-  ACHIEVEMENTS, DEFAULT_LOOK, LOCATIONS, QUESTS,
+  ACHIEVEMENTS, DEFAULT_LOOK, LOCATIONS, QUESTS, DOG,
 } from '../config/gameConfig'
 import { audio } from '../audio/sound'
 import { resetPlayer, playAction, player, cam } from '../game/playerState'
+import { dog, dogCommand, resetDog } from '../game/dogState'
 import { SECRET_SPAWN, SPAWN, COLLIDERS_TOWN, COLLIDERS_SECRET } from '../game/layout'
 import { raycastBoxes } from '../game/collision'
 import { clearInput } from '../game/input'
@@ -80,6 +81,7 @@ export const useGame = create((set, get) => ({
   restart: () => {
     audio.play('click')
     resetPlayer(SPAWN)
+    resetDog(SPAWN)
     clearInput()
     audio.resetMusic()
     set({ ...initial(), phase: 'intro' })
@@ -246,6 +248,12 @@ export const useGame = create((set, get) => ({
       case 'gift':
         if (s.giftStage === 'closed') get().openGift()
         break
+      case 'dog':
+        audio.play('woof', { rate: 1.1 + Math.random() * 0.2, volume: 0.6 })
+        dog.hopT = 0.8
+        if (dog.mode === 'sleep') { dog.mode = 'wake'; dog.modeT = 0 }
+        get().openPanel('dog')
+        break
       default:
     }
   },
@@ -271,6 +279,20 @@ export const useGame = create((set, get) => ({
       if (CAFE.menu.every((d) => drinks[d.id])) get().unlockAchievement('connoisseur')
       get().say(CAFE.baristaName, CAFE.served, '🐰')
     }, CAFE.preparingSteps.length * 800 + 400)
+  },
+
+  // ---------- puppy ----------
+  dogAction: (id) => {
+    audio.play('click')
+    clearInput()
+    set({ panel: null })
+    if (id === 'walk') {
+      dog.leash = !dog.leash
+      audio.play('bell')
+      get().notify(DOG.name, dog.leash ? DOG.notes.walkOn : DOG.notes.walkOff, '🦮')
+      return
+    }
+    dogCommand(id)
   },
 
   // ---------- customisation ----------

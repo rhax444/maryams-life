@@ -5,9 +5,13 @@ import { Bedroom, Cafe } from './Buildings'
 import Park from './Park'
 import Shops from './Shops'
 import SecretHouse from './SecretHouse'
+import Scenic from './Scenic'
 import Collectibles, { InteractMarker } from './Collectibles'
 import NPC, { NPC_LOOKS } from './NPC'
-import { TREES, HOUSES, LAMPS } from '../../game/layout'
+import { TREES, HOUSES, LAMPS, OFFSETS } from '../../game/layout'
+
+// Each district keeps its original inner layout and is moved out as one piece
+const District = ({ offset: [x, z], children }) => <group position={[x, 0, z]}>{children}</group>
 
 function Signpost({ position }) {
   const boards = [
@@ -37,25 +41,26 @@ export default function Town() {
     <group>
       <Ground />
       <Roads />
-      <Flowers count={low ? 160 : 420} />
+      <Flowers count={low ? 260 : 680} />
       <EdgeForest />
       <Trees list={TREES} />
       {HOUSES.map(([x, z, w, d, wall, roof, rot], i) => (
         <House key={i} x={x} z={z} w={w} d={d} wall={wall} roof={roof} rot={rot} label={i === 1 ? 'Town Hall' : null} />
       ))}
       {LAMPS.map(([x, z], i) => <Lamp key={i} position={[x, 0, z]} />)}
-      <Bedroom />
-      <Cafe />
+      <District offset={OFFSETS.home}><Bedroom /></District>
+      <District offset={OFFSETS.cafe}><Cafe /></District>
       <Park />
-      <Shops />
-      <SecretHouse />
+      <District offset={OFFSETS.shops}><Shops /></District>
+      <District offset={OFFSETS.secret}><SecretHouse /></District>
+      <Scenic />
       <NPC id="mayor" position={[-4, 0, 15.6]} rotation={Math.PI} {...NPC_LOOKS.mayor} bubbleY={2.6} />
-      <Signpost position={[-16.6, 0, 15.6]} />
-      {[[-12, 16.5], [12, 16.6], [-30, 16.5], [16, -1], [-16.5, -30]].map(([x, z], i) => <Bush key={i} position={[x, 0, z]} />)}
+      <Signpost position={[-16.6, 0, 15.8]} />
+      {[[-12, 16.5], [12, 16.6], [-30, 16.5], [16, -1], [-18, -27]].map(([x, z], i) => <Bush key={i} position={[x, 0, z]} />)}
       <Collectibles />
       <InteractMarker />
-      <Clouds count={low ? 5 : 10} />
-      <Butterflies count={low ? 6 : 14} spread={26} />
+      <Clouds count={low ? 6 : 12} />
+      <Butterflies count={low ? 8 : 20} spread={42} />
       <Birds count={low ? 3 : 6} />
       <Pollen quality={quality} />
     </group>

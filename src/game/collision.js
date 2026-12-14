@@ -23,6 +23,18 @@ export function resolveCollisions(pos, radius, colliders, isActive) {
           else if (m === t) pos.z = c.minZ - radius
           else pos.z = c.maxZ + radius
         }
+      } else if (c.type === 'ellipse') {
+        // water bodies (the lake); an `except` rect keeps the pier walkable
+        const e = c.except
+        if (e && pos.x > e.minX && pos.x < e.maxX && pos.z > e.minZ && pos.z < e.maxZ) continue
+        const ax = c.rx + radius, az = c.rz + radius
+        const nx = (pos.x - c.x) / ax, nz = (pos.z - c.z) / az
+        const q = nx * nx + nz * nz
+        if (q >= 1) continue
+        if (q < 1e-8) { pos.z = c.z + az; continue }
+        const k = 1 / Math.sqrt(q)
+        pos.x = c.x + nx * k * ax
+        pos.z = c.z + nz * k * az
       } else {
         const dx = pos.x - c.x, dz = pos.z - c.z
         const min = c.r + radius
@@ -34,6 +46,33 @@ export function resolveCollisions(pos, radius, colliders, isActive) {
       }
     }
   }
+}
+
+// Would a circle of `radius` at (x, z) overlap any active collider? (used to aim the ball, pick dog spots)
+export function isBlocked(x, z, radius, colliders, isActive = () => true) {
+  for (const c of colliders) {
+    if (c.cond && !isActive(c.cond)) continue
+    if (c.type === 'box') {
+      const cx = clamp(x, c.minX, c.maxX), cz = clamp(z, c.minZ, c.maxZ)
+      if ((x - cx) ** 2 + (z - cz) ** 2 < radius * radius) return true
+    } else if (c.type === 'ellipse') {
+      const e = c.except
+      if (e && x > e.minX && x < e.maxX && z > e.minZ && z < e.maxZ) continue
+      if (((x - c.x) / (c.rx + radius)) ** 2 + ((z - c.z) / (c.rz + radius)) ** 2 < 1) return true
+    } else if ((x - c.x) ** 2 + (z - c.z) ** 2 < (c.r + radius) ** 2) return true
+  }
+  return false
+}
+
+// Is the straight line between two points clear for a circle of `radius`? (sampled)
+export function lineClear(ax, az, bx, bz, radius, colliders, isActive) {
+  const len = Math.hypot(bx - ax, bz - az)
+  const n = Math.max(1, Math.ceil(len / 0.35))
+  for (let i = 1; i <= n; i++) {
+    const k = i / n
+    if (isBlocked(ax + (bx - ax) * k, az + (bz - az) * k, radius, colliders, isActive)) return false
+  }
+  return true
 }
 
 // Ray (origin o, unit dir d) vs axis-aligned boxes. Returns nearest hit distance or Infinity.
