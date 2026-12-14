@@ -4,13 +4,13 @@ import Character from './Character'
 import { useGame, isBusy } from '../../store/useGame'
 import { player, cam } from '../../game/playerState'
 import { input, moveVector } from '../../game/input'
-import { resolveCollisions } from '../../game/collision'
+import { resolveBody } from '../../game/collision'
 import {
   COLLIDERS_TOWN, COLLIDERS_SECRET, INTERACTABLES_TOWN, INTERACTABLES_SECRET,
   HEART_SPOTS, KEY_SPOTS, BOUNDS, WALK_R, regionAt, groundHeight,
 } from '../../game/layout'
 import { dog, DOG_BUSY } from '../../game/dogState'
-import { mission, missionInteractables, syncRide } from '../../game/mission'
+import { mission, missionInteractables, syncRide, friendColliders } from '../../game/mission'
 import { CAFE } from '../../config/gameConfig'
 import { audio } from '../../audio/sound'
 
@@ -37,7 +37,8 @@ export default function Player() {
     const s = useGame.getState()
     const busy = isBusy(s)
     const town = s.scene === 'town'
-    const colliders = town ? COLLIDERS_TOWN : COLLIDERS_SECRET
+    // Hamna and Tipu are solid too, so Maryam can't walk (or ride) through her friends
+    const colliders = town ? friendColliders(COLLIDERS_TOWN) : COLLIDERS_SECRET
     const active = (cond) => (cond === 'locked' ? !s.unlocked : true)
 
     // --- movement ---
@@ -62,7 +63,7 @@ export default function Player() {
     vel.z += (tz - vel.z) * accel
     pos.x = player.x + vel.x * dt
     pos.z = player.z + vel.z * dt
-    resolveCollisions(pos, RADIUS, colliders, active)
+    resolveBody(pos, player.facing, player.riding, colliders, active)
     if (town) {
       pos.x = Math.max(-BOUNDS, Math.min(BOUNDS, pos.x))
       pos.z = Math.max(-BOUNDS, Math.min(BOUNDS, pos.z))

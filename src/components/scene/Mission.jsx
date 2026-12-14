@@ -7,7 +7,7 @@ import { House, Mat, Sign } from './Props'
 import { groundHeight } from '../../game/layout'
 import { audio } from '../../audio/sound'
 import {
-  mission, missionTick, photoTaken, sceneObjs, HAMNA_HOUSE, KIOSK, FLOWER_SPOTS, BIKE_COLORS, FRIEND_LOOKS, FLAVOURS, MISSION_TITLE,
+  mission, missionTick, photoTaken, sceneObjs, nextFlower, HAMNA_HOUSE, KIOSK, FLOWER_SPOTS, BIKE_COLORS, FRIEND_LOOKS, FLAVOURS, MISSION_TITLE,
 } from '../../game/mission'
 
 const BASE_LOOK = { skin: '#f6d2bd', hairStyle: 'bob', hairAccessory: 'none', hat: 'none', bag: 'none' }
@@ -135,14 +135,28 @@ function RideFlower({ i }) {
   const g = useRef()
   const p = FLOWER_SPOTS[i]
   const col = ['#ff9cc2', '#ffd36b', '#c8b6f2', '#9fd8ff', '#ffb98a'][i]
+  const arrow = useRef()
   useFrame(({ clock }) => {
     if (!g.current) return
-    g.current.visible = mission.step === 'flowers' && !mission.flowers[i]
-    g.current.rotation.y = clock.elapsedTime * 1.4
-    g.current.position.y = groundHeight(p.x, p.z) + 0.1 + Math.sin(clock.elapsedTime * 2.5 + i) * 0.08
+    // only the next flower exists; the others stay a surprise
+    g.current.visible = nextFlower() === i
+    if (!g.current.visible) return
+    const t = clock.elapsedTime
+    g.current.rotation.y = t * 1.4
+    g.current.position.y = groundHeight(p.x, p.z) + 0.1 + Math.sin(t * 2.5 + i) * 0.08
+    if (arrow.current) arrow.current.position.y = 2.5 + Math.sin(t * 3) * 0.18
   })
   return (
     <group ref={g} position={[p.x, 0, p.z]} visible={false} userData={{ dynamic: true }}>
+      {/* soft guide beacon: a pale light column and a bobbing arrow, visible from down the street */}
+      <mesh position={[0, 3, 0]}>
+        <cylinderGeometry args={[0.16, 0.3, 6, 12, 1, true]} />
+        <meshBasicMaterial color="#fff2a8" transparent opacity={0.22} depthWrite={false} side={2} />
+      </mesh>
+      <mesh ref={arrow} position={[0, 2.5, 0]} rotation={[Math.PI, 0, 0]}>
+        <coneGeometry args={[0.22, 0.42, 4]} />
+        <meshBasicMaterial color="#ffb3cf" />
+      </mesh>
       <mesh position={[0, 0.3, 0]}><cylinderGeometry args={[0.025, 0.03, 0.6, 6]} /><Mat color="#7cc98f" /></mesh>
       {[0, 1, 2, 3, 4].map((k) => (
         <mesh key={k} position={[Math.sin((k / 5) * Math.PI * 2) * 0.13, 0.66, Math.cos((k / 5) * Math.PI * 2) * 0.13]}>
@@ -158,12 +172,34 @@ function RideFlower({ i }) {
 }
 
 // ---------- Hamna's House ----------
+// A hinged front door that swings open when Hamna answers the bell
+function FrontDoor({ d }) {
+  const leaf = useRef()
+  useFrame((_, dt) => {
+    if (!leaf.current) return
+    const target = mission.doorOpen ? -1.75 : 0
+    leaf.current.rotation.y += (target - leaf.current.rotation.y) * Math.min(1, dt * 4.5)
+  })
+  return (
+    <group userData={{ dynamic: true }}>
+      {/* dark doorway behind the leaf */}
+      <mesh position={[0, 0.85, d / 2 + 0.06]}><boxGeometry args={[0.9, 1.6, 0.01]} /><meshBasicMaterial color="#5b4a5f" /></mesh>
+      <group ref={leaf} position={[-0.46, 0, d / 2 + 0.1]}>
+        <mesh position={[0.46, 0.85, 0]} castShadow><boxGeometry args={[0.92, 1.62, 0.06]} /><Mat color="#c98f6e" /></mesh>
+        <mesh position={[0.78, 0.85, 0.05]}><sphereGeometry args={[0.05, 8, 6]} /><Mat color="#ffd54a" metal={0.6} rough={0.3} /></mesh>
+        <mesh position={[0.46, 1.25, 0.035]}><boxGeometry args={[0.5, 0.36, 0.01]} /><Mat color="#ffe0ec" /></mesh>
+      </group>
+    </group>
+  )
+}
+
 function HamnaHouse() {
   const { x, z, w, d, rot } = HAMNA_HOUSE
   return (
     <group>
       <House x={x} z={z} w={w} d={d} wall="#ffe0ec" roof="#f07aa8" rot={rot} />
       <group position={[x, 0, z]} rotation={[0, rot, 0]}>
+        <FrontDoor d={d} />
         {/* doorbell */}
         <mesh position={[0.68, 1.15, d / 2 + 0.04]}><boxGeometry args={[0.14, 0.2, 0.05]} /><Mat color="#fff6e9" /></mesh>
         <mesh position={[0.68, 1.15, d / 2 + 0.075]}><sphereGeometry args={[0.04, 10, 8]} /><Mat color="#ffd54a" emissive="#ffcf6b" ei={0.5} /></mesh>

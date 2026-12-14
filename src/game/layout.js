@@ -113,7 +113,7 @@ const TREES_BASE = [
   [-11.6, -0.6, 'round', '#a2dfbf'],
   // town (trees that belong to a district moved with it)
   [-28, 8, 'round', '#9fdcbc'], [-8, 16, 'cherry', '#f6b5cf'], [8, 16, 'cherry', '#f6b5cf'], [31, 17, 'round', '#b0e3c8'],
-  [-36, 17, 'pine', '#8fd1ab'], [37, 17, 'pine', '#8fd1ab'], [-20, 4, 'lav', '#d3c2f5'], [-24, -8, 'round', '#a7dcb5'],
+  [-36, 17, 'pine', '#8fd1ab'], [37, 17, 'pine', '#8fd1ab'], [-20, 4, 'lav', '#d3c2f5'], [-26.96, -16.96, 'round', '#a7dcb5'] /* moved so it no longer hides Hamna's sign */,
   [-6, -33, 'pine', '#86cfa6'], [10, -33, 'round', '#9be3c4'], [21, -31, 'cherry', '#f9c4d9'], [45, -13, 'pine', '#8fd1ab'],
   [-2, 31, 'round', '#a7dcb5'], [13.5, 31, 'lav', '#d3c2f5'], [-10, 31, 'cherry', '#f6b5cf'], [34, 35, 'round', '#9fdcbc'],
   [-36, 35, 'lav', '#cbb9f2'], [-28, -2, 'cherry', '#f3a8c8'], [17, -16, 'round', '#b8e6c9'], [-26, -38, 'pine', '#86cfa6'],

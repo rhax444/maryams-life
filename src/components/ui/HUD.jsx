@@ -7,7 +7,8 @@ import { MAP_MARKERS, ROADS, INTERACTABLES_TOWN, INTERACTABLES_SECRET, LAKE, SCE
 import { player } from '../../game/playerState'
 import { dog } from '../../game/dogState'
 import { DOG } from '../../config/gameConfig'
-import { OBJECTIVES, objectiveIndex, missionTarget, missionInteractables, MISSION_TITLE } from '../../game/mission'
+import { OBJECTIVES, objectiveIndex, missionTarget, missionInteractables, MISSION_TITLE, FLOWER_SPOTS, nextFlower } from '../../game/mission'
+import { cam } from '../../game/playerState'
 
 // Re-render on resize / rotation so phone layouts adapt immediately
 function useScreen() {
@@ -94,6 +95,7 @@ function MissionTracker() {
           <span key={o.id} className={`h-1.5 flex-1 rounded-full transition-colors duration-500 ${i < idx ? 'bg-[#9ac9b0]' : i === idx ? 'bg-[#ff9cc2]' : 'bg-[#efe7f3]'}`} />
         ))}
       </div>
+      <FlowerGuide />
       {open && (
         <div className="mt-2 border-t border-[#fbe3ee] pt-2">
           <div className="text-[11px] font-bold text-[#8f74d6]">{MISSION_TITLE}</div>
@@ -114,6 +116,38 @@ function MissionTracker() {
           )}
         </div>
       )}
+    </div>
+  )
+}
+
+// Compass arrow to the next flower only (screen-up = the way the camera faces)
+function FlowerGuide() {
+  const on = useGame((s) => s.mission.step === 'flowers' && !s.dialog)
+  const arrow = useRef(), dist = useRef()
+  useEffect(() => {
+    if (!on) return
+    let raf
+    const loop = () => {
+      const i = nextFlower()
+      if (i >= 0 && arrow.current && dist.current) {
+        const p = FLOWER_SPOTS[i]
+        const dx = p.x - player.x, dz = p.z - player.z
+        const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw)
+        const deg = (Math.atan2(dx * rx + dz * rz, dx * fx + dz * fz) * 180) / Math.PI
+        arrow.current.style.transform = `rotate(${deg.toFixed(1)}deg)`
+        const m = `${Math.round(Math.hypot(dx, dz))} m`
+        if (dist.current.textContent !== m) dist.current.textContent = m
+      }
+      raf = requestAnimationFrame(loop)
+    }
+    loop()
+    return () => cancelAnimationFrame(raf)
+  }, [on])
+  if (!on) return null
+  return (
+    <div className="mt-1.5 flex items-center gap-2 rounded-xl bg-[#fff4f8] px-2 py-1">
+      <span ref={arrow} className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#ffd6e6] text-[13px] font-black text-[#e5739d]">↑</span>
+      <span className="text-[11px] font-bold text-[#4a3b5c]">🌼 Next flower · <span ref={dist}>…</span></span>
     </div>
   )
 }

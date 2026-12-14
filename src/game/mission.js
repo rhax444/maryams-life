@@ -2,7 +2,8 @@ import { player, cam } from './playerState'
 import { dog, dogCommand } from './dogState'
 import { FRIEND_NAME, DOG } from '../config/gameConfig'
 import { audio } from '../audio/sound'
-import { groundHeight } from './layout'
+import { groundHeight, COLLIDERS_TOWN } from './layout'
+import { resolveBody } from './collision'
 
 // ---------------------------------------------------------------------------
 // Story mission: "A Day Out With Friends" (Maryam, Hamna, Tipu and Biscuit)
@@ -20,9 +21,12 @@ export const MEET = { x: -13.2, z: 15.7 } // by the signpost junction
 export const KIOSK = { x: 25.3, z: -23 } // "Scoops" ice cream kiosk, counter faces west
 export const BRIDGE_SPOT = { x: 1, z: -23.6 }
 export const MEADOW = { x: -54.2, z: -9.8 }
+// Spread around town along the ride: main road by the café, the lane south, the Rose Garden,
+// the shopping street and the park path. Only the next one appears (with a guide arrow).
 export const FLOWER_SPOTS = [
-  { x: -4, z: 13.2 }, { x: 5.3, z: 12.4 }, { x: 1.2, z: 1.2 }, { x: -1.6, z: -14.6 }, { x: 2.4, z: -20.4 },
+  { x: 24, z: 13.2 }, { x: 11.5, z: 32 }, { x: -3.6, z: 49.6 }, { x: 40.6, z: -6 }, { x: 21, z: -8 },
 ]
+export const nextFlower = () => (mission.step === 'flowers' ? mission.flowers.findIndex((f) => !f) : -1)
 const BIKE_PARK = [
   { x: -13.3, z: 15.1, facing: Math.PI / 2 }, // Maryam (pink, puppy basket)
   { x: -11.7, z: 14.3, facing: Math.PI / 2 }, // Hamna
@@ -51,7 +55,7 @@ export const OBJECTIVES = [
   { id: 'meet', text: 'Meet at the signpost', hint: 'Walk there together with Hamna.', at: ['toMeet'] },
   { id: 'wait', text: 'Wait at the signpost', hint: 'Any minute now...', at: ['waiting'] },
   { id: 'bikes', text: 'Hop on your bike', hint: 'The pink one is yours.', at: ['bikes', 'boarding'] },
-  { id: 'flowers', text: 'Collect flowers along the ride', hint: 'Follow the ⭐ on the map.', at: ['flowers'], count: true },
+  { id: 'flowers', text: 'Collect flowers along the ride', hint: 'Follow the arrow to the next flower.', at: ['flowers'], count: true },
   { id: 'bridge', text: 'Ride to the park bridge', hint: 'Take the path south through the park.', at: ['toBridge', 'bridgePhoto'] },
   { id: 'play', text: 'Head to Picnic Meadow', hint: 'Follow the ⭐ on the map.', at: ['toMeadow', 'play'] },
   { id: 'icecream', text: 'Order at the kiosk', hint: 'Ride over and walk up to the counter.', at: ['toKiosk', 'kiosk', 'eating'] },
@@ -143,7 +147,7 @@ export function missionTarget() {
 // ---------- start / reset ----------
 function resetMission() {
   const { hamna, tipu } = mission
-  Object.assign(mission, { lock: false, riding: false, shot: null, cones: null })
+  Object.assign(mission, { lock: false, riding: false, shot: null, cones: null, doorOpen: false, comeOut: null })
   mission.flowers = mission.flowers.map(() => false)
   mission.trail.length = 0
   for (const f of [hamna, tipu]) { f.mode = 'hidden'; f.riding = false; f.action = null; f.actionT = 0; f.onArrive = null }
@@ -162,10 +166,14 @@ export function missionInteract(id) {
     audio.play('ding')
     go('hamna')
     mission.lock = true
-    // Hamna opens the door and steps out to Maryam
-    place(hamna, HAMNA_DOOR.x - 0.6, HAMNA_DOOR.z, Math.PI / 2)
-    hamna.mode = 'script'; hamna.tx = HAMNA_DOOR.x + 1.3; hamna.tz = HAMNA_DOOR.z + 0.4; hamna.sp = 2.2
+    mission.doorOpen = false
+    player.facing = faceTo(player, HAMNA_DOOR.x - 0.6, HAMNA_DOOR.z)
+    // a moment later (see missionTick): footsteps inside, the door swings open and Hamna steps out
+    mission.comeOut = () => {
+    place(hamna, HAMNA_DOOR.x - 0.7, HAMNA_DOOR.z, Math.PI / 2)
+    hamna.mode = 'script'; hamna.tx = HAMNA_DOOR.x + 1.3; hamna.tz = HAMNA_DOOR.z + 0.4; hamna.sp = 1.8
     hamna.onArrive = () => {
+      mission.doorOpen = false // she pulls the door shut behind her
       hamna.facing = faceTo(hamna, player.x, player.z)
       act(hamna, 'wave', 1.4)
       talk(alt([
@@ -186,6 +194,7 @@ export function missionInteract(id) {
         go('toMeet')
         s.notify(MISSION_TITLE, 'Hamna joined you! Head to the signpost to meet Tipu.', '🌸')
       })
+    }
     }
     return
   }
@@ -332,6 +341,14 @@ export function missionTick(dt) {
 
   if (busy) return
   switch (mission.step) {
+    case 'hamna': {
+      // ring... footsteps inside... the door opens... Hamna steps out (about 2.5 s)
+      const t = mission.stepT
+      for (const at of [1.2, 1.55, 1.9]) if (t >= at && t - dt < at) audio.play('step', { volume: 0.5 })
+      if (t >= 2.3 && !mission.doorOpen && mission.comeOut) { mission.doorOpen = true; audio.play('click') }
+      if (t >= 2.75 && mission.comeOut) { const go2 = mission.comeOut; mission.comeOut = null; go2() }
+      break
+    }
     case 'toMeet':
       if (near(player, MEET.x, MEET.z, 3) && near(hamna, MEET.x, MEET.z, 5)) {
         go('waiting')
@@ -402,7 +419,7 @@ export function missionTick(dt) {
       break
     case 'flowers': {
       FLOWER_SPOTS.forEach((p, i) => {
-        if (!mission.flowers[i] && near(player, p.x, p.z, 1.7)) {
+        if (i === nextFlower() && near(player, p.x, p.z, 1.8)) {
           mission.flowers[i] = true
           audio.play('pop', { rate: 1.1 + i * 0.08 })
           const n = mission.flowers.filter(Boolean).length
@@ -526,6 +543,34 @@ function updateFriend(f, dt, busy) {
   }
   // far behind (e.g. after a long sprint)? catch up quietly
   if (f.mode === 'follow' && d > 22) { f.x = tx; f.z = tz }
+  if (f.mode === 'follow') {
+    // walk around trees, lamps, benches and walls instead of through them
+    _pos.x = f.x; _pos.z = f.z
+    resolveBody(_pos, f.facing, f.riding, COLLIDERS_TOWN)
+    // ...and keep a little personal space from Maryam and the other friend (friends give way)
+    const other = f === mission.hamna ? mission.tipu : mission.hamna
+    keepApart(_pos, player, f.riding ? 1.05 : 0.8)
+    if (other.mode !== 'hidden') keepApart(_pos, other, f.riding ? 1.05 : 0.75)
+    f.x = _pos.x; f.z = _pos.z
+  }
+}
+const _pos = { x: 0, z: 0 }
+function keepApart(p, o, min) {
+  const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz)
+  if (d >= min || d < 1e-4) return
+  p.x = o.x + (dx / d) * min; p.z = o.z + (dz / d) * min
+}
+
+// Hamna and Tipu as solid circles for Maryam's collisions (reused objects, no per-frame garbage)
+const _friendCircles = [{ type: 'circle', x: 0, z: 0, r: 0.36, h: 2 }, { type: 'circle', x: 0, z: 0, r: 0.36, h: 2 }]
+const _withFriends = []
+export function friendColliders(base) {
+  const fs = [mission.hamna, mission.tipu].filter((f) => f.mode !== 'hidden' && f.mode !== 'script')
+  if (!fs.length) return base
+  _withFriends.length = 0
+  for (const c of base) _withFriends.push(c)
+  fs.forEach((f, i) => { const c = _friendCircles[i]; c.x = f.x; c.z = f.z; c.r = f.riding ? 0.5 : 0.36; _withFriends.push(c) })
+  return _withFriends
 }
 const turn = (a, b, k) => { let d = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI; if (d < -Math.PI) d += Math.PI * 2; return a + d * Math.min(1, k) }
 

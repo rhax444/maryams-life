@@ -103,3 +103,18 @@ export function raycastBoxes(o, d, maxDist, colliders, isActive) {
   }
   return best
 }
+
+// A walker is one circle; a bicycle is a short capsule (front wheel, body, back wheel),
+// so its wheels can't poke into trees, lamps or walls either.
+const _probe = { x: 0, z: 0 }
+export function resolveBody(pos, facing, riding, colliders, isActive = () => true) {
+  if (!riding) { resolveCollisions(pos, 0.38, colliders, isActive); return }
+  const sx = Math.sin(facing) * 0.5, sz = Math.cos(facing) * 0.5
+  for (const k of [1, -1]) {
+    _probe.x = pos.x + sx * k; _probe.z = pos.z + sz * k
+    const bx = _probe.x, bz = _probe.z
+    resolveCollisions(_probe, 0.32, colliders, isActive)
+    pos.x += _probe.x - bx; pos.z += _probe.z - bz
+  }
+  resolveCollisions(pos, 0.42, colliders, isActive)
+}
