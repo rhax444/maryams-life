@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Star, ArrowUp } from 'lucide-react'
 import { input } from '../../game/input'
 import { useGame } from '../../store/useGame'
+import { toLocal, localRect } from '../../game/viewport'
 
 // Touch controls. All sizes come from CSS variables in index.css (--joy, --act,
 // --ctrl-pad, safe-area insets) so they scale with the screen, and the whole
@@ -27,13 +28,14 @@ export default function MobileControls() {
     e.stopPropagation()
     active.current = e.pointerId
     try { e.currentTarget.setPointerCapture(e.pointerId) } catch { /* capture is optional */ }
-    const z = zone.current.getBoundingClientRect()
+    const z = localRect(zone.current)
+    const pt = toLocal(e.clientX, e.clientY)
     const size = base.current?.offsetWidth || 130
     const half = size / 2
     // floating joystick: centre it under the thumb, but keep it fully inside the zone
-    const ox = Math.min(Math.max(e.clientX - z.left, half), z.width - half)
+    const ox = Math.min(Math.max(pt.x - z.left, half), z.width - half)
     const pad = Math.max(0, z.height - size) // bottom safe padding (gesture bar)
-    const oy = Math.min(Math.max(e.clientY - z.top, half), z.height - half - pad * 0.6)
+    const oy = Math.min(Math.max(pt.y - z.top, half), z.height - half - pad * 0.6)
     origin.current = { x: z.left + ox, y: z.top + oy, R: size * 0.42, ox, oy }
     move(e, true)
   }
@@ -42,8 +44,9 @@ export default function MobileControls() {
     if (!force && active.current !== e.pointerId) return
     e.preventDefault?.()
     const o = origin.current
-    let dx = e.clientX - o.x
-    let dy = e.clientY - o.y
+    const pt = toLocal(e.clientX, e.clientY)
+    let dx = pt.x - o.x
+    let dy = pt.y - o.y
     const d = Math.hypot(dx, dy)
     if (d > o.R) { dx = (dx / d) * o.R; dy = (dy / d) * o.R }
     // small dead-zone so resting thumbs don't drift
@@ -78,7 +81,7 @@ export default function MobileControls() {
         ref={zone}
         className="pointer-events-auto absolute bottom-0 left-0"
         style={{
-          width: 'min(55vw, calc(var(--joy) * 2.4))',
+          width: 'min(calc(var(--app-w)*0.55), calc(var(--joy) * 2.4))',
           height: 'calc(var(--ctrl-pad) + var(--joy))',
           touchAction: 'none',
         }}

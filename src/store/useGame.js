@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { gameSize } from '../game/viewport'
 import {
   FRIEND_NAME, BEDROOM_LINES, CAFE, HEARTS, KEYS, SHOPS, NPCS, EASTER_EGGS, SECRET_HOUSE,
   ACHIEVEMENTS, DEFAULT_LOOK, LOCATIONS, QUESTS, DOG,
@@ -50,7 +51,7 @@ const initial = () => ({
   banner: null, // { title, subtitle, emoji }
   notifications: [],
   nearby: null,
-  showMap: !(typeof window !== 'undefined' && window.innerWidth < 640),
+  showMap: !(typeof window !== 'undefined' && gameSize().w < 640),
 })
 
 export const useGame = create((set, get) => ({

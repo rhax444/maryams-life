@@ -9,7 +9,7 @@ import MobileControls from './components/ui/MobileControls'
 import DogPanel from './components/ui/DogPanel'
 import MissionPanels from './components/ui/MissionPanels'
 import Finale from './components/ui/Finale'
-import { RotateScreen } from './components/ui/Landscape'
+import { useGameSize } from './game/viewport' // also turns the game sideways on upright phones
 import { useGame } from './store/useGame'
 import { attachKeyboard } from './game/input'
 
@@ -20,6 +20,8 @@ export default function App() {
   const isTouch = useGame((s) => s.isTouch)
   const togglePause = useGame((s) => s.togglePause)
   const modalOpen = useGame((s) => !!s.panel || !!s.reveal || s.paused || s.fading)
+  const gs = useGameSize()
+  const short = isTouch && gs.h < 480 // phones in landscape: compact start screen, tutorial and dialogue
 
   useEffect(() => attachKeyboard(() => togglePause()), [togglePause])
 
@@ -44,7 +46,7 @@ export default function App() {
   }, [isTouch])
 
   return (
-    <div className={`relative w-full h-full overflow-hidden select-none ${isTouch ? 'touch-ui' : ''}`}>
+    <div className={`relative w-full h-full overflow-hidden select-none ${isTouch ? 'touch-ui' : ''} ${short ? 'touch-short' : ''}`}>
       <GameCanvas onReady={() => setTimeout(() => setReady(true), 400)} />
 
       <AnimatePresence>{phase === 'intro' && ready && <IntroScreen key="intro" />}</AnimatePresence>
@@ -60,7 +62,6 @@ export default function App() {
       <MissionPanels />
       <Finale />
       {isTouch && phase === 'playing' && !modalOpen && <MobileControls />}
-      <RotateScreen />
 
       <AnimatePresence>
         {fading && (

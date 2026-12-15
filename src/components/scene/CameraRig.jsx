@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { toLocal } from '../../game/viewport'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useGame } from '../../store/useGame'
@@ -34,14 +35,15 @@ export default function CameraRig() {
   useEffect(() => {
     const el = gl.domElement
     const pointers = new Map()
-    const down = (e) => { pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }) }
+    const down = (e) => { pointers.set(e.pointerId, toLocal(e.clientX, e.clientY)) }
     const move = (e) => {
       const p = pointers.get(e.pointerId)
       if (!p) return
-      input.look.dx += e.clientX - p.x
-      input.look.dy += e.clientY - p.y
+      const q = toLocal(e.clientX, e.clientY) // the game may be turned sideways on phones
+      input.look.dx += q.x - p.x
+      input.look.dy += q.y - p.y
       input.look.lastDrag = performance.now()
-      p.x = e.clientX; p.y = e.clientY
+      p.x = q.x; p.y = q.y
     }
     const up = (e) => pointers.delete(e.pointerId)
     const wheel = (e) => { cam.dist = THREE.MathUtils.clamp(cam.dist + e.deltaY * 0.006, 4.5, 12) }

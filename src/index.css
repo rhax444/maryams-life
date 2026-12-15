@@ -16,6 +16,9 @@
 
 /* ---- Layout measurements shared by the HUD and the touch controls ---- */
 :root {
+  /* the game's own width/height: the screen, or the screen turned sideways (html.rotated) */
+  --app-w: 100vw;
+  --app-h: 100dvh;
   --sat: env(safe-area-inset-top, 0px);
   --sab: env(safe-area-inset-bottom, 0px);
   --sal: env(safe-area-inset-left, 0px);
@@ -24,8 +27,8 @@
   --ctrl-pad: max(14px, calc(var(--sab) + 8px));
   --ctrl-side: max(14px, calc(var(--sal) + 10px));
   --ctrl-side-r: max(14px, calc(var(--sar) + 10px));
-  --joy: clamp(104px, min(33vw, 20dvh), 150px);
-  --act: clamp(64px, min(19vw, 11dvh), 86px);
+  --joy: clamp(104px, min(calc(var(--app-w) * 0.33), calc(var(--app-h) * 0.2)), 150px);
+  --act: clamp(64px, min(calc(var(--app-w) * 0.19), calc(var(--app-h) * 0.11)), 86px);
   /* everything readable sits above this line on touch devices */
   --text-bottom: calc(var(--ctrl-pad) + var(--joy) + 14px);
   --dialog-h: 0px;
@@ -52,6 +55,40 @@ html, body, #root {
 body { position: fixed; inset: 0; }
 button { touch-action: manipulation; }
 
+/* Phone held upright: show the game sideways (landscape) by turning it 90° clockwise.
+   Safe areas follow the turn: the notch side becomes the left, the home bar the right. */
+html.rotated {
+  --app-w: 100dvh;
+  --app-h: 100vw;
+  --sal: env(safe-area-inset-top, 0px);
+  --sar: env(safe-area-inset-bottom, 0px);
+  --sab: env(safe-area-inset-left, 0px);
+  --sat: env(safe-area-inset-right, 0px);
+}
+html.rotated #root {
+  position: absolute;
+  top: 0;
+  left: 100vw;
+  width: 100dvh;
+  height: 100vw;
+  max-width: none;
+  transform-origin: 0 0;
+  transform: rotate(90deg);
+}
+/* the turned game is always a short landscape screen: same layout as a phone held sideways */
+html.rotated .touch-ui {
+  --text-bottom: var(--ctrl-pad);
+  --side-clear: calc(var(--joy) * 1.1 + 30px);
+}
+html.rotated .touch-ui .touch-text-bottom,
+html.rotated .touch-ui .touch-above-text {
+  left: calc(var(--ctrl-side) + var(--side-clear)) !important;
+  right: calc(var(--ctrl-side-r) + var(--side-clear)) !important;
+  width: auto !important;
+  transform: none !important;
+  translate: none !important;
+}
+
 /* Touch layout helpers (only applied when the game detects a touch device) */
 .touch-text-bottom { bottom: var(--text-bottom) !important; }
 .touch-above-text { bottom: calc(var(--text-bottom) + max(var(--dialog-h), 56px) + 8px) !important; }
@@ -62,7 +99,7 @@ button { touch-action: manipulation; }
 @media (orientation: landscape) and (max-height: 540px) {
   .touch-ui {
     --text-bottom: var(--ctrl-pad);
-    --side-clear: calc(var(--joy) * 1.1 + 22px);
+    --side-clear: calc(var(--joy) * 1.1 + 30px);
   }
   .touch-ui .touch-text-bottom,
   .touch-ui .touch-above-text {
@@ -78,13 +115,20 @@ button { touch-action: manipulation; }
 .touch-ui .touch-compact {
   transform: scale(0.84);
   transform-origin: top left;
-  max-height: calc((100dvh - var(--sat) - var(--ctrl-pad) - var(--joy) - 26px) / 0.84);
+  max-height: calc((var(--app-h) - var(--sat) - var(--ctrl-pad) - var(--joy) - 26px) / 0.84);
   overflow-y: auto;
   overflow-x: hidden;
   padding: 0 6px 10px 0; /* room for the panel shadows */
   scrollbar-width: none;
 }
 .touch-ui .touch-compact::-webkit-scrollbar { display: none; }
+
+/* Phone notifications: centred between the side controls, just above the dialogue line */
+.touch-ui .touch-notes {
+  left: calc(var(--ctrl-side) + var(--side-clear, 0px));
+  right: calc(var(--ctrl-side-r) + var(--side-clear, 0px));
+  bottom: calc(var(--text-bottom) + max(var(--dialog-h), 56px) + 8px);
+}
 
 .touch-ui .safe-pad {
   padding-top: calc(var(--sat) + 12px) !important;

@@ -31,7 +31,7 @@ export function DialogBox() {
     return () => { ro.disconnect(); root.style.setProperty('--dialog-h', '0px') }
   }, [dialog])
   return (
-    <div className={`pointer-events-none absolute inset-x-0 bottom-4 sm:bottom-8 z-20 grid justify-items-center px-3 ${isTouch ? 'touch-text-bottom safe-left safe-right' : ''}`}>
+    <div className={`pointer-events-none absolute inset-x-0 bottom-4 sm:bottom-8 grid justify-items-center px-3 ${isTouch ? 'z-[21] touch-text-bottom safe-left safe-right' : 'z-20'}`}>
       <AnimatePresence>
         {dialog && (
           <motion.div
@@ -42,15 +42,15 @@ export function DialogBox() {
             transition={{ type: 'spring', stiffness: 260, damping: 20 }}
             ref={box}
             // every box shares one centred grid cell, so an entering box never sits beside the one fading out
-            className="pointer-events-auto relative w-full max-w-xl cursor-pointer [grid-area:1/1]"
+            className={`pointer-events-auto relative w-full cursor-pointer [grid-area:1/1] ${isTouch ? 'max-w-[440px]' : 'max-w-xl'}`}
             onClick={onClick}
           >
-            <div className="absolute -top-4 left-6 z-10 flex items-center gap-1.5 rounded-full bg-[#8f74d6] px-4 py-1 text-sm font-bold text-white shadow-[0_3px_0_#6a52b0]">
-              <span>{dialog.emoji}</span> {dialog.speaker}
+            <div className={`absolute z-10 flex items-center gap-1.5 rounded-full bg-[#8f74d6] font-bold text-white shadow-[0_3px_0_#6a52b0] ${isTouch ? 'max-w-[80%] -top-3 left-4 px-3 py-0.5 text-xs' : '-top-4 left-6 px-4 py-1 text-sm'}`}>
+              <span>{dialog.emoji}</span> {isTouch ? <span className="truncate">{dialog.speaker}</span> : dialog.speaker}
             </div>
-            <div className={`game-panel relative px-6 pb-5 pt-6 ${isTouch ? 'max-h-[34dvh] overflow-y-auto scroll-soft !px-5' : ''}`}>
-              <p className="min-h-[3.2em] text-[17px] leading-snug text-[#4a3b5c]">{shown}</p>
-              <motion.div className="absolute bottom-2 right-4 text-xs font-semibold text-[#b9a7e6]" animate={{ opacity: done ? [0.4, 1, 0.4] : 0 }} transition={{ repeat: Infinity, duration: 1.2 }}>
+            <div className={`game-panel relative px-6 pb-5 pt-6 ${isTouch ? 'max-h-[calc(var(--app-h)*0.34)] overflow-y-auto scroll-soft !px-4 !pb-3.5 !pt-4 [.touch-short_&]:max-h-[calc(var(--app-h)*0.4)]' : ''}`}>
+              <p className={`leading-snug text-[#4a3b5c] ${isTouch ? 'min-h-[2.4em] text-[15px] [.touch-short_&]:text-[14px]' : 'min-h-[3.2em] text-[17px]'}`}>{shown}</p>
+              <motion.div className={`absolute font-semibold text-[#b9a7e6] ${isTouch ? 'bottom-1 right-3 text-[10px]' : 'bottom-2 right-4 text-xs'}`} animate={{ opacity: done ? [0.4, 1, 0.4] : 0 }} transition={{ repeat: Infinity, duration: 1.2 }}>
                 {dialog.index < dialog.lines.length - 1 ? 'next ▸' : 'tap / E ▸'}
               </motion.div>
             </div>

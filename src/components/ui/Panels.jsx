@@ -145,7 +145,7 @@ export function ShopPanel() {
     <AnimatePresence>
       {open && (
         <Backdrop key="shop" align="right" onClose={closePanel}>
-          <Card className="w-full max-w-sm p-5 self-end sm:self-center max-sm:max-h-[58dvh]">
+          <Card className="w-full max-w-sm p-5 self-end sm:self-center max-sm:max-h-[calc(var(--app-h)*0.58)]">
             <CloseBtn onClick={closePanel} />
             <div className="flex items-center gap-2 text-[#e5739d]"><Shirt size={22} /><h2 className="pr-8 text-xl font-bold">{title}</h2></div>
             <p className="mt-0.5 text-sm text-[#8a7b9a]">{sub}</p>

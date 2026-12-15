@@ -34,16 +34,16 @@ export function IntroScreen() {
         </motion.span>
       ))}
       <motion.div initial={{ y: -40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.2, type: 'spring', stiffness: 120 }} className="relative mt-auto max-w-full">
-        <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-white/80 px-4 py-1 text-sm font-semibold text-[#8f74d6] shadow">
+        <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-white/80 px-4 py-1 text-sm font-semibold text-[#8f74d6] shadow [.touch-short_&]:mb-1 [.touch-short_&]:py-0.5 [.touch-short_&]:text-xs">
           <Sparkles size={16} /> a cozy life simulation <Sparkles size={16} />
         </div>
-        <h1 className="title-text text-[clamp(40px,13vw,64px)] sm:text-7xl md:text-8xl font-bold leading-none">{title}</h1>
-        <p className="mt-3 text-xl sm:text-3xl font-semibold text-white drop-shadow-[0_2px_0_#8f74d6]">{GAME_SUBTITLE}</p>
+        <h1 className="title-text text-[clamp(40px,calc(var(--app-w)*0.13),64px)] sm:text-7xl md:text-8xl font-bold leading-none [.touch-short_&]:!text-[clamp(30px,calc(var(--app-h)*0.13),48px)]">{title}</h1>
+        <p className="mt-3 text-xl sm:text-3xl font-semibold text-white drop-shadow-[0_2px_0_#8f74d6] [.touch-short_&]:mt-1 [.touch-short_&]:!text-base">{GAME_SUBTITLE}</p>
       </motion.div>
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.7 }} className="game-panel mt-6 max-w-md px-6 py-4">
-        <p className="text-lg font-semibold text-[#e5739d]">{INTRO.greeting}</p>
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.7 }} className="game-panel mt-6 max-w-md px-6 py-4 [.touch-short_&]:mt-2 [.touch-short_&]:px-4 [.touch-short_&]:py-2 [.touch-short_&]:text-sm">
+        <p className="text-lg font-semibold text-[#e5739d] [.touch-short_&]:text-sm">{INTRO.greeting}</p>
         <p className="mt-1 text-[#6b5b7b]">{INTRO.joke}</p>
-        <p className="mt-2 text-sm italic text-[#8f74d6]">“{TAGLINE}”</p>
+        <p className="mt-2 text-sm italic text-[#8f74d6] [.touch-short_&]:mt-0.5 [.touch-short_&]:text-xs">“{TAGLINE}”</p>
       </motion.div>
       <motion.button
         initial={{ opacity: 0, scale: 0.6 }}
@@ -51,13 +51,13 @@ export function IntroScreen() {
         transition={{ delay: 1.1, type: 'spring', stiffness: 200 }}
         whileHover={{ scale: 1.05 }}
         onClick={() => { if (useGame.getState().isTouch) goLandscape(); start() }}
-        className="game-btn mt-7 px-10 py-4 text-xl sm:text-2xl tracking-wide"
+        className="game-btn mt-7 px-10 py-4 text-xl sm:text-2xl tracking-wide [.touch-short_&]:mt-3 [.touch-short_&]:px-8 [.touch-short_&]:py-2.5 [.touch-short_&]:text-lg"
       >
         <motion.span className="inline-block" animate={{ scale: [1, 1.04, 1] }} transition={{ duration: 1.4, repeat: Infinity }}>
           {INTRO.startButton}
         </motion.span>
       </motion.button>
-      <motion.p initial={{ opacity: 0 }} animate={{ opacity: 0.85 }} transition={{ delay: 1.6 }} className="mb-auto mt-5 flex items-center gap-2 text-sm font-medium text-white drop-shadow-[0_1px_0_#8f74d6]">
+      <motion.p initial={{ opacity: 0 }} animate={{ opacity: 0.85 }} transition={{ delay: 1.6 }} className="mb-auto mt-5 flex items-center gap-2 text-sm font-medium text-white drop-shadow-[0_1px_0_#8f74d6] [.touch-short_&]:mt-2 [.touch-short_&]:text-xs">
         <Headphones size={16} /> Sound on for the full experience
       </motion.p>
     </motion.div>
@@ -70,20 +70,20 @@ export function Tutorial() {
   const rows = isTouch ? TUTORIAL.mobile : TUTORIAL.desktop
   return (
     <motion.div className="safe-pad scroll-soft absolute inset-0 z-30 grid place-items-center overflow-y-auto bg-[#4a3b5c]/25 px-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-      <motion.div className="game-panel w-full max-w-md p-6" initial={{ scale: 0.7, y: 30 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.8, opacity: 0 }} transition={{ type: 'spring', stiffness: 180, damping: 16 }}>
-        <div className="mb-1 text-center text-3xl">🎮</div>
-        <h2 className="text-center text-2xl font-bold text-[#e5739d]">{TUTORIAL.title}</h2>
-        <div className="mt-4 space-y-2">
+      <motion.div className="game-panel w-full max-w-md p-6 [.touch-short_&]:max-w-lg [.touch-short_&]:p-3" initial={{ scale: 0.7, y: 30 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.8, opacity: 0 }} transition={{ type: 'spring', stiffness: 180, damping: 16 }}>
+        <div className="mb-1 text-center text-3xl [.touch-short_&]:hidden">🎮</div>
+        <h2 className="text-center text-2xl font-bold text-[#e5739d] [.touch-short_&]:text-lg">{TUTORIAL.title}</h2>
+        <div className="mt-4 space-y-2 [.touch-short_&]:mt-2 [.touch-short_&]:grid [.touch-short_&]:grid-cols-2 [.touch-short_&]:gap-1.5 [.touch-short_&]:space-y-0">
           {rows.map((r, i) => (
-            <motion.div key={r.keys} initial={{ x: -20, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 0.15 + i * 0.08 }} className="flex items-center gap-3 rounded-2xl bg-[#fdf1f6] px-3 py-2">
-              <span className="min-w-[128px] rounded-xl bg-white px-2 py-1 text-center text-sm font-bold text-[#8f74d6] shadow-[0_3px_0_#e3d8fb]">{r.keys}</span>
-              <span className="text-[#5b4a6c]">{r.text}</span>
+            <motion.div key={r.keys} initial={{ x: -20, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 0.15 + i * 0.08 }} className="flex items-center gap-3 rounded-2xl bg-[#fdf1f6] px-3 py-2 [.touch-short_&]:gap-2 [.touch-short_&]:px-2 [.touch-short_&]:py-1.5">
+              <span className="min-w-[128px] rounded-xl bg-white px-2 py-1 text-center text-sm font-bold text-[#8f74d6] shadow-[0_3px_0_#e3d8fb] [.touch-short_&]:min-w-[84px] [.touch-short_&]:text-xs">{r.keys}</span>
+              <span className="text-[#5b4a6c] [.touch-short_&]:text-xs [.touch-short_&]:leading-tight">{r.text}</span>
             </motion.div>
           ))}
         </div>
-        <p className="mt-4 text-center text-sm text-[#7a6a8c]">{TUTORIAL.footer}</p>
-        <div className="mt-5 flex justify-center">
-          <button onClick={finish} className="game-btn px-8 py-3 text-lg">{TUTORIAL.button}</button>
+        <p className="mt-4 text-center text-sm text-[#7a6a8c] [.touch-short_&]:mt-2 [.touch-short_&]:text-xs">{TUTORIAL.footer}</p>
+        <div className="mt-5 flex justify-center [.touch-short_&]:mt-2">
+          <button onClick={finish} className="game-btn px-8 py-3 text-lg [.touch-short_&]:px-6 [.touch-short_&]:py-2 [.touch-short_&]:text-base">{TUTORIAL.button}</button>
         </div>
       </motion.div>
     </motion.div>

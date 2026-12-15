@@ -10,14 +10,20 @@ import Dog from './Dog'
 import CameraRig from './CameraRig'
 import AutoBatch from './AutoBatch'
 
+const TOUCH_RESIZE = { offsetSize: true, scroll: true, debounce: { scroll: 50, resize: 0 } }
+
 export default function GameCanvas({ onReady }) {
   const quality = useGame((s) => s.quality)
   const scene = useGame((s) => s.scene)
   const high = quality === 'high'
+  // touch devices may show the game turned sideways (game/viewport.js): measure the layout box,
+  // not the on-screen (rotated) box. Fixed for the session so the measuring never switches mid-game.
+  const touch = useGame((s) => s.isTouch)
   const secret = scene === 'secret'
 
   return (
     <Canvas
+      resize={touch ? TOUCH_RESIZE : undefined}
       shadows={high}
       dpr={high ? [1, 1.75] : [0.75, 1]}
       camera={{ fov: 50, near: 0.1, far: 900, position: [50, 36, 50] }}

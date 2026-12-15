@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Music, Music2, Volume2, VolumeX, Pause, Map as MapIcon, ChevronDown, CheckCircle2, Circle, Heart, KeyRound, MapPin, BookHeart, Bike, Sparkles, X } from 'lucide-react'
 import { useGame, getQuests } from '../../store/useGame'
+import { gameSize } from '../../game/viewport'
 import { FRIEND_NAME, LOCATIONS, MISC } from '../../config/gameConfig'
 import { MAP_MARKERS, ROADS, INTERACTABLES_TOWN, INTERACTABLES_SECRET, LAKE, SCENIC } from '../../game/layout'
 import { player } from '../../game/playerState'
@@ -12,7 +13,7 @@ import { cam } from '../../game/playerState'
 
 // Re-render on resize / rotation so phone layouts adapt immediately
 function useScreen() {
-  const get = () => ({ w: typeof window !== 'undefined' ? window.innerWidth : 1024, h: typeof window !== 'undefined' ? window.innerHeight : 768 })
+  const get = () => (typeof window !== 'undefined' ? gameSize() : { w: 1024, h: 768 })
   const [size, setSize] = useState(get)
   useEffect(() => {
     const on = () => setSize(get())
@@ -37,7 +38,7 @@ function QuestTracker() {
   const { list, current } = getQuests(s)
   const [open, setOpen] = useState(typeof window !== 'undefined' && window.innerWidth > 640 && !s.isTouch)
   return (
-    <motion.div layout className={`game-panel mt-2 overflow-hidden px-3 py-2 !rounded-2xl ${s.isTouch ? 'w-[min(240px,calc(100vw-150px))] sm:w-[260px]' : 'w-[230px] sm:w-[260px]'}`}>
+    <motion.div layout className={`game-panel mt-2 overflow-hidden px-3 py-2 !rounded-2xl ${s.isTouch ? 'w-[min(240px,calc(var(--app-w)-150px))] sm:w-[260px]' : 'w-[230px] sm:w-[260px]'}`}>
       <button className="flex w-full items-center justify-between text-left" onClick={() => setOpen(!open)}>
         <div>
           <div className="text-[10px] font-bold uppercase tracking-widest text-[#b9a7e6]">Current goal</div>
@@ -77,7 +78,7 @@ function MissionTracker() {
   // once the meadow break has started (and the dialogue has said so), the step can name it
   const label = (o) => (o.count ? `${o.text} (${m.flowers}/5)` : o.id === 'play' && m.step === 'play' ? 'Play with Biscuit' : o.text)
   return (
-    <div className={`game-panel mt-2 overflow-hidden px-3 py-2 !rounded-2xl ${isTouch ? 'w-[min(240px,calc(100vw-150px))] sm:w-[260px]' : 'w-[230px] sm:w-[260px]'}`}>
+    <div className={`game-panel mt-2 overflow-hidden px-3 py-2 !rounded-2xl ${isTouch ? 'w-[min(240px,calc(var(--app-w)-150px))] sm:w-[260px]' : 'w-[230px] sm:w-[260px]'}`}>
       <button className="flex w-full items-center justify-between text-left" onClick={() => setOpen(!open)}>
         <AnimatePresence mode="wait">
           <motion.div key={done ? 'done' : cur.id} className="min-w-0" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}>
@@ -140,7 +141,7 @@ function TaskPill() {
     <motion.div
       key={key}
       initial={{ scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 320, damping: 18 }}
-      className={`game-panel mt-2 origin-top-left px-3 py-1.5 ${open ? '!rounded-2xl w-[min(240px,calc(100vw-160px))]' : '!rounded-full w-fit max-w-[min(240px,calc(100vw-160px))]'}`}
+      className={`game-panel mt-2 origin-top-left px-3 py-1.5 ${open ? '!rounded-2xl w-[min(240px,calc(var(--app-w)-160px))]' : '!rounded-full w-fit max-w-[min(240px,calc(var(--app-w)-160px))]'}`}
     >
       <button className="flex w-full min-w-0 items-center gap-2 text-left" onClick={() => setOpen(!open)} aria-expanded={open}>
         <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#ffe3ef] text-[#e5739d]">
@@ -297,14 +298,29 @@ function Notifications() {
   // short landscape phones: one toast at a time so it never reaches the HUD
   const screen = useScreen()
   const notes = isTouch && screen.h < 540 ? allNotes.slice(-1) : allNotes
-  const pos = isTouch
-    ? 'touch-above-text left-1/2 -translate-x-1/2 w-[min(300px,calc(100vw-24px))] items-center'
-    : 'bottom-[190px] left-1/2 -translate-x-1/2 sm:translate-x-0 sm:left-auto sm:bottom-auto sm:right-3 sm:top-[72px] w-[260px] items-end'
+  if (isTouch) {
+    // phones: centred between the controls, just above the dialogue line; fades in, no sliding
+    return (
+      <div className="touch-notes pointer-events-none absolute z-20 flex flex-col items-center gap-1.5">
+        <AnimatePresence>
+          {notes.map((n) => (
+            <motion.div key={n.id} initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }} transition={{ duration: 0.25, ease: 'easeOut' }} className="game-panel flex w-fit max-w-[min(300px,100%)] items-start gap-2 !rounded-2xl px-3 py-1.5">
+              <span className="text-xl leading-none">{n.emoji}</span>
+              <div className="min-w-0">
+                <div className="text-[13px] font-bold leading-tight text-[#e5739d]">{n.title}</div>
+                <div className="text-[11px] leading-snug text-[#6b5b7b]">{n.text}</div>
+              </div>
+            </motion.div>
+          ))}
+        </AnimatePresence>
+      </div>
+    )
+  }
   return (
-    <div className={`pointer-events-none absolute z-20 flex flex-col gap-2 ${pos}`}>
+    <div className="pointer-events-none absolute z-20 flex flex-col gap-2 bottom-[190px] left-1/2 -translate-x-1/2 sm:translate-x-0 sm:left-auto sm:bottom-auto sm:right-3 sm:top-[72px] w-[260px] items-end">
       <AnimatePresence>
         {notes.map((n) => (
-          <motion.div key={n.id} layout initial={isTouch ? { y: 16, opacity: 0 } : { x: 120, opacity: 0 }} animate={{ x: 0, y: 0, opacity: 1 }} exit={isTouch ? { y: -10, opacity: 0 } : { x: 120, opacity: 0 }} transition={{ type: 'spring', stiffness: 200, damping: 20 }} className="game-panel flex w-full items-start gap-2 !rounded-2xl px-3 py-2">
+          <motion.div key={n.id} layout initial={{ x: 120, opacity: 0 }} animate={{ x: 0, y: 0, opacity: 1 }} exit={{ x: 120, opacity: 0 }} transition={{ type: 'spring', stiffness: 200, damping: 20 }} className="game-panel flex w-full items-start gap-2 !rounded-2xl px-3 py-2">
             <span className="text-2xl leading-none">{n.emoji}</span>
             <div>
               <div className="text-sm font-bold text-[#e5739d]">{n.title}</div>
@@ -325,7 +341,7 @@ function Banner() {
         {banner && (
           <motion.div key={banner.id} initial={{ scale: 0.4, opacity: 0, y: 20 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ scale: 1.1, opacity: 0, y: -20 }} transition={{ type: 'spring', stiffness: 200, damping: 15 }} className="text-center">
             <div className="text-5xl">{banner.emoji}</div>
-            <div className="title-text text-3xl sm:text-5xl font-bold max-w-[92vw] break-words">{banner.title}</div>
+            <div className="title-text text-3xl sm:text-5xl font-bold max-w-[calc(var(--app-w)*0.92)] break-words">{banner.title}</div>
             <div className="mt-1 inline-block rounded-full bg-white/85 px-4 py-1 text-sm font-semibold text-[#8f74d6]">{banner.subtitle}</div>
           </motion.div>
         )}
