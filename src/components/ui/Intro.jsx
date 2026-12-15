@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
 import { Heart, Sparkles, Headphones } from 'lucide-react'
 import { useGame } from '../../store/useGame'
+import { goLandscape } from './Landscape'
 import { GAME_TITLE, GAME_SUBTITLE, INTRO, TAGLINE, TUTORIAL } from '../../config/gameConfig'
 
 const float = (i) => ({
@@ -49,7 +50,7 @@ export function IntroScreen() {
         animate={{ opacity: 1, scale: 1 }}
         transition={{ delay: 1.1, type: 'spring', stiffness: 200 }}
         whileHover={{ scale: 1.05 }}
-        onClick={start}
+        onClick={() => { if (useGame.getState().isTouch) goLandscape(); start() }}
         className="game-btn mt-7 px-10 py-4 text-xl sm:text-2xl tracking-wide"
       >
         <motion.span className="inline-block" animate={{ scale: [1, 1.04, 1] }} transition={{ duration: 1.4, repeat: Infinity }}>

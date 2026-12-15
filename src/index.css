@@ -74,6 +74,18 @@ button { touch-action: manipulation; }
   }
 }
 
+/* Phone landscape: the left HUD column shrinks a little and never reaches the joystick */
+.touch-ui .touch-compact {
+  transform: scale(0.84);
+  transform-origin: top left;
+  max-height: calc((100dvh - var(--sat) - var(--ctrl-pad) - var(--joy) - 26px) / 0.84);
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0 6px 10px 0; /* room for the panel shadows */
+  scrollbar-width: none;
+}
+.touch-ui .touch-compact::-webkit-scrollbar { display: none; }
+
 .touch-ui .safe-pad {
   padding-top: calc(var(--sat) + 12px) !important;
   padding-bottom: calc(var(--sab) + 12px) !important;

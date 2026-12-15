@@ -9,6 +9,7 @@ import MobileControls from './components/ui/MobileControls'
 import DogPanel from './components/ui/DogPanel'
 import MissionPanels from './components/ui/MissionPanels'
 import Finale from './components/ui/Finale'
+import { RotateScreen } from './components/ui/Landscape'
 import { useGame } from './store/useGame'
 import { attachKeyboard } from './game/input'
 
@@ -59,6 +60,7 @@ export default function App() {
       <MissionPanels />
       <Finale />
       {isTouch && phase === 'playing' && !modalOpen && <MobileControls />}
+      <RotateScreen />
 
       <AnimatePresence>
         {fading && (

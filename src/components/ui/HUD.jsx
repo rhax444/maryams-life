@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Music, Music2, Volume2, VolumeX, Pause, Map as MapIcon, ChevronDown, CheckCircle2, Circle, Heart, KeyRound, MapPin, BookHeart, Bike } from 'lucide-react'
+import { Music, Music2, Volume2, VolumeX, Pause, Map as MapIcon, ChevronDown, CheckCircle2, Circle, Heart, KeyRound, MapPin, BookHeart, Bike, Sparkles, X } from 'lucide-react'
 import { useGame, getQuests } from '../../store/useGame'
 import { FRIEND_NAME, LOCATIONS, MISC } from '../../config/gameConfig'
 import { MAP_MARKERS, ROADS, INTERACTABLES_TOWN, INTERACTABLES_SECRET, LAKE, SCENIC } from '../../game/layout'
@@ -69,7 +69,7 @@ function QuestTracker() {
 function MissionTracker() {
   const m = useGame((s) => s.mission)
   const isTouch = useGame((s) => s.isTouch)
-  const [open, setOpen] = useState(typeof window !== 'undefined' && window.innerWidth > 640)
+  const [open, setOpen] = useState(typeof window !== 'undefined' && window.innerWidth > 640 && !isTouch)
   const total = OBJECTIVES.length
   const done = m.step === 'done'
   const idx = done ? total : Math.max(0, objectiveIndex(m.step))
@@ -117,6 +117,52 @@ function MissionTracker() {
         </div>
       )}
     </div>
+  )
+}
+
+// Touch devices: one small pill with only the current task. Tap to read the hint, tap again to close.
+// A new task collapses it and gives it a little bounce. Upcoming steps are never shown.
+function TaskPill() {
+  const s = useGame()
+  const m = s.mission
+  const total = OBJECTIVES.length
+  const inMission = m.step !== 'done'
+  const idx = Math.max(0, objectiveIndex(m.step))
+  const cur = OBJECTIVES[Math.min(idx, total - 1)]
+  const quest = getQuests(s).current
+  const text = inMission
+    ? (cur.count ? `${cur.text} (${m.flowers}/5)` : cur.id === 'play' && m.step === 'play' ? 'Play with Biscuit' : cur.text)
+    : quest.text
+  const key = inMission ? cur.id : `q-${quest.id}`
+  const [open, setOpen] = useState(false)
+  useEffect(() => setOpen(false), [key])
+  return (
+    <motion.div
+      key={key}
+      initial={{ scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 320, damping: 18 }}
+      className={`game-panel mt-2 origin-top-left px-3 py-1.5 ${open ? '!rounded-2xl w-[min(240px,calc(100vw-160px))]' : '!rounded-full w-fit max-w-[min(240px,calc(100vw-160px))]'}`}
+    >
+      <button className="flex w-full min-w-0 items-center gap-2 text-left" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#ffe3ef] text-[#e5739d]">
+          {inMission ? <Bike size={13} /> : <Sparkles size={13} />}
+        </span>
+        <span className={`min-w-0 text-[13px] font-semibold leading-tight text-[#4a3b5c] ${open ? '' : 'truncate'}`}>{text}</span>
+        {open ? <X size={15} className="shrink-0 text-[#b9a7e6]" /> : null}
+      </button>
+      {open && (
+        <div className="mt-1.5 border-t border-[#fbe3ee] pt-1.5 text-[11px] text-[#8a7b9a]">
+          {inMission ? (
+            <>
+              <div className="font-bold text-[#f07aa8]">{MISSION_TITLE} · {idx + 1} of {total}</div>
+              <div className="mt-0.5">{cur.hint}</div>
+            </>
+          ) : (
+            <div>Your current goal. Explore at your own pace!</div>
+          )}
+        </div>
+      )}
+      <FlowerGuide />
+    </motion.div>
   )
 }
 
@@ -303,6 +349,8 @@ export default function HUD() {
   const dressing = useGame((s) => s.panel === 'shop' || s.panel === 'customize')
   const screen = useScreen()
   const shortScreen = screen.h < 540 && screen.w > screen.h
+  // phones in landscape: a smaller left column that always stops above the joystick
+  const compact = isTouch && shortScreen
   const { toggleMusic, toggleMute, togglePause, toggleMap } = useGame.getState()
   const loc = LOCATIONS[location] || LOCATIONS.town
   if (phase === 'finale') return null
@@ -312,7 +360,7 @@ export default function HUD() {
   return (
     <div className="pointer-events-none absolute inset-0 z-10">
       {/* top-left: profile + location + quest */}
-      <div className={`pointer-events-auto absolute left-3 top-3 ${isTouch ? 'safe-top safe-left' : ''}`}>
+      <div className={`pointer-events-auto absolute left-3 top-3 ${isTouch ? 'safe-top safe-left' : ''} ${compact ? 'touch-compact scroll-soft' : ''}`}>
         <div className="game-panel flex items-center gap-3 !rounded-2xl px-3 py-2">
           <div className="grid h-11 w-11 place-items-center rounded-full text-xl font-bold text-white shadow-inner" style={{ background: `linear-gradient(135deg, ${look.outfitColor}, ${look.hairColor})` }}>
             {FRIEND_NAME[0]}
@@ -326,9 +374,8 @@ export default function HUD() {
             </AnimatePresence>
           </div>
         </div>
-        <QuestTracker />
-        <MissionTracker />
-        <div className="mt-2 flex gap-1.5 sm:hidden">
+        {isTouch ? <TaskPill /> : (<><QuestTracker /><MissionTracker /></>)}
+        <div className={`mt-2 gap-1.5 sm:hidden ${compact ? 'hidden' : 'flex'}`}>
           <Stat label="Hearts" icon={<Heart size={16} className="text-[#ff6fa3]" fill="#ff9cc2" />} value={`${hearts}/3`} color="#e5739d" />
           <Stat label="Golden keys" icon={<KeyRound size={16} className="text-[#e0a800]" />} value={`${keys}/3`} color="#c99400" />
           <Stat label="Locations" icon={<MapPin size={16} className="text-[#8f74d6]" />} value={`${found}/5`} color="#8f74d6" />
@@ -337,12 +384,12 @@ export default function HUD() {
 
       {/* top-right: stats + buttons */}
       <div className={`pointer-events-auto absolute right-3 top-3 flex flex-col items-end gap-2 ${isTouch ? 'safe-top safe-right' : 'sm:flex-row sm:items-center'}`}>
-        <div className="hidden gap-1.5 sm:flex">
+        <div className={`gap-1.5 ${compact ? 'flex' : 'hidden sm:flex'}`}>
           <Stat label="Hearts" icon={<Heart size={16} className="text-[#ff6fa3]" fill="#ff9cc2" />} value={`${hearts}/3`} color="#e5739d" />
           <Stat label="Golden keys" icon={<KeyRound size={16} className="text-[#e0a800]" />} value={`${keys}/3`} color="#c99400" />
           <Stat label="Locations" icon={<MapPin size={16} className="text-[#8f74d6]" />} value={`${found}/5`} color="#8f74d6" />
         </div>
-        <div className={isTouch ? 'grid grid-cols-2 gap-1.5 sm:flex sm:flex-row' : 'flex flex-col gap-1.5 sm:flex-row'}>
+        <div className={compact ? 'flex flex-row gap-1.5' : isTouch ? 'grid grid-cols-2 gap-1.5 sm:flex sm:flex-row' : 'flex flex-col gap-1.5 sm:flex-row'}>
           <ScrapbookButton />
           <button className="icon-btn" onClick={toggleMusic} title="Music">{musicOn ? <Music size={20} /> : <Music2 size={20} className="opacity-40" />}</button>
           <button className="icon-btn" onClick={toggleMute} title="Sound">{muted ? <VolumeX size={20} /> : <Volume2 size={20} />}</button>
