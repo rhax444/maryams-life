@@ -2,17 +2,14 @@ import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useGame } from '../../store/useGame'
 
-// Phones play in landscape, like most mobile 3D games. Where the browser allows it
-// (Android Chrome and similar) we go fullscreen and lock to landscape on a tap;
-// everywhere else (e.g. iPhone Safari) the player is simply asked to rotate.
-const canLock = () =>
-  typeof document !== 'undefined' && !!document.documentElement.requestFullscreen && !!screen.orientation?.lock
+// Phones play in landscape, like most mobile 3D games. We never lock or force the
+// orientation (that needs the phone's auto-rotate): the player turns the phone and the
+// game follows. Where the browser supports it (e.g. Android Chrome) a tap goes fullscreen.
+const canFullscreen = () => typeof document !== 'undefined' && !!document.documentElement.requestFullscreen
 
 export function goLandscape() {
-  if (!canLock()) return
-  const el = document.documentElement
-  const full = document.fullscreenElement ? Promise.resolve() : el.requestFullscreen({ navigationUI: 'hide' })
-  full.then(() => screen.orientation.lock('landscape')).catch(() => { /* not allowed here: the rotate screen explains */ })
+  if (!canFullscreen() || document.fullscreenElement) return
+  document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => { /* fullscreen is optional */ })
 }
 
 const PHONE_PORTRAIT = '(orientation: portrait) and (max-width: 599px)'
@@ -29,7 +26,9 @@ export function RotateScreen() {
     window.addEventListener('resize', on)
     return () => { mq.removeEventListener?.('change', on); window.removeEventListener('resize', on) }
   }, [])
-  const show = isTouch && portrait
+  // a phone held (or locked) upright can still carry on; asked once per visit
+  const [portraitOk, setPortraitOk] = useState(false)
+  const show = isTouch && portrait && !portraitOk
   return (
     <AnimatePresence>
       {show && (
@@ -51,11 +50,14 @@ export function RotateScreen() {
             <div>
               <div className="text-xl font-bold text-[#4a3b5c]">Turn your phone sideways</div>
               <div className="mt-1 text-sm font-medium text-[#8f74d6]">Maryam's little world is best played in landscape.</div>
-              <div className="mt-1 text-xs text-[#8f74d6]/80">Tip: turn off rotation lock if the screen doesn't turn.</div>
+              <div className="mt-1 text-xs text-[#8f74d6]/80">The game switches over as soon as you turn it.</div>
             </div>
-            {canLock() && (
-              <button className="game-btn px-6 py-3 text-base" onClick={goLandscape}>Play in landscape</button>
+            {canFullscreen() && (
+              <button className="game-btn px-6 py-3 text-base" onClick={goLandscape}>Play fullscreen</button>
             )}
+            <button className="text-sm font-semibold text-[#8f74d6] underline underline-offset-4" onClick={() => setPortraitOk(true)}>
+              Keep playing upright
+            </button>
           </div>
         </motion.div>
       )}
